@@ -42,7 +42,7 @@
       color-scheme: dark;
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+- { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       background-color: var(--background);
       color: var(--foreground);
@@ -196,8 +196,8 @@
           <svg id="syncIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
         </button>
 
-        <!-- Settings Button -->
-        <button onclick="openModal('settings')" class="w-8 h-8 rounded-xl flex items-center justify-center border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--content)] cursor-pointer text-[var(--muted-foreground)] active:scale-95 transition-all" title="Pengaturan & Formula">
+        <!-- Settings Button (Wajib PIN Admin) -->
+        <button onclick="openSettingsWithPin()" class="w-8 h-8 rounded-xl flex items-center justify-center border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--content)] cursor-pointer text-[var(--muted-foreground)] active:scale-95 transition-all" title="Pengaturan & Formula (Perlu PIN)">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
         </button>
 
@@ -607,7 +607,7 @@
           <span class="text-xl">🔐</span>
           <div>
             <h3 class="text-sm font-bold">Otorisasi PIN Admin</h3>
-            <p class="text-[11px] text-[var(--muted-foreground)]">Diperlukan untuk aksi penghapusan</p>
+            <p class="text-[11px] text-[var(--muted-foreground)]">Diperlukan untuk akses pengaturan &amp; hapus</p>
           </div>
         </div>
         <button onclick="closePinModal()" class="w-8 h-8 rounded-full hover:bg-[var(--content)] flex items-center justify-center text-lg">&times;</button>
@@ -657,7 +657,7 @@
         <div>
           <label class="block text-xs font-bold mb-1 text-[var(--muted-foreground)]">URL Google Spreadsheet</label>
           <input id="cfg-sheet-url" type="url" class="w-full px-3 py-2 text-xs font-mono rounded-xl border border-[var(--border)] bg-[var(--content)]" />
-          <p class="text-[10px] text-[var(--muted-foreground)] mt-1">ID Spreadsheet: <code class="text-[var(--link)]">1Ak4_H83jYQRdctgN9gNEhXFxp6oxSKMXnwlxGCFMeDs</code></p>
+          <p class="text-[10px] text-[var(--muted-foreground)] mt-1">ID Spreadsheet: <code class="text-[var(--link)]">1I5MP2N9Hwhwoycyv6djCUCMXCQkBTw9sgH4sOuLOcqA</code></p>
         </div>
 
         <div>
@@ -767,8 +767,8 @@
 // ═══════════════════════════════════════════════════════════════
 // KONFIGURASI SPREADSHEET TARGET
 // ═══════════════════════════════════════════════════════════════
-const SPREADSHEET_ID = "1Ak4_H83jYQRdctgN9gNEhXFxp6oxSKMXnwlxGCFMeDs";
-const DEFAULT_URL = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/edit?gid=453156449#gid=453156449`;
+const SPREADSHEET_ID = "1I5MP2N9Hwhwoycyv6djCUCMXCQkBTw9sgH4sOuLOcqA";
+const DEFAULT_URL = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/edit?usp=sharing`;
 
 const STORAGE_KEYS = {
   INVENTORY: 'sr_inventory_v5',
@@ -2164,6 +2164,12 @@ async function sendToAppsScript(url, payload) {
 // ═══════════════════════════════════════════════════════════════
 // KEAMANAN PIN ADMIN
 // ═══════════════════════════════════════════════════════════════
+function openSettingsWithPin() {
+  requestAdminAccess(() => {
+    openModal('settings');
+  });
+}
+
 function toggleAdminLockBtn() {
   if (isAdminMode) {
     isAdminMode = false;
@@ -2171,7 +2177,7 @@ function toggleAdminLockBtn() {
     showToast('Terkunci. Kembali ke Mode Stock Keeper', 'info');
   } else {
     requestAdminAccess(() => {
-      showToast('Mode Admin Aktif! Akses hapus diizinkan', 'success');
+      showToast('Mode Admin Aktif! Akses hapus & pengaturan diizinkan', 'success');
     });
   }
 }
