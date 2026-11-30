@@ -743,6 +743,17 @@
           </div>
         </div>
 
+        <!-- Clear Cache Lokal -->
+        <div class="p-3.5 rounded-xl border border-[var(--card-border)] bg-[var(--card)] flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-[var(--foreground)]">Cache Data Lokal</p>
+            <p class="text-[11px] text-[var(--muted-foreground)]">Hapus cache spreadsheet tersimpan &amp; muat ulang data terbaru.</p>
+          </div>
+          <button type="button" onclick="clearAppCache()" class="px-3.5 py-2 text-xs font-bold rounded-xl border border-[var(--error)] text-[var(--error)] hover:bg-[var(--error)] hover:text-white active:scale-95 transition-all cursor-pointer flex-shrink-0">
+            🗑️ Clear Cache
+          </button>
+        </div>
+
         <div class="flex gap-2 pt-2 safe-bottom">
           <button onclick="saveConnectionSettings()" class="flex-1 py-2.5 text-xs font-bold rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">Simpan Pengaturan</button>
           <button onclick="quickSyncSheets(); closeModal('settings');" class="flex-1 py-2.5 text-xs font-semibold rounded-xl border border-[var(--border)] hover:bg-[var(--card)] cursor-pointer">Tarik Data Ulang</button>
@@ -985,6 +996,33 @@ function saveLocalData() {
     localStorage.setItem(STORAGE_KEYS.SUMMARY_SR, JSON.stringify(summarySrData));
     localStorage.setItem(STORAGE_KEYS.SR_SHEETS, JSON.stringify(srSheetsData));
   } catch (e) {}
+}
+
+async function clearAppCache() {
+  if (!confirm('Hapus semua cache data lokal? Data akan ditarik ulang dari Google Sheets.')) return;
+
+  try {
+    localStorage.removeItem(STORAGE_KEYS.INVENTORY);
+    localStorage.removeItem(STORAGE_KEYS.FORM_MASUK);
+    localStorage.removeItem(STORAGE_KEYS.SUMMARY_SR);
+    localStorage.removeItem(STORAGE_KEYS.SR_SHEETS);
+
+    if ('caches' in window) {
+      const cacheNames = await caches.keys();
+      await Promise.all(cacheNames.map(name => caches.delete(name)));
+    }
+  } catch (e) {}
+
+  inventoryData = [];
+  formMasukData = [];
+  summarySrData = [];
+  srSheetsData = {};
+
+  buildDynamicColumnFilterBar();
+  filterData();
+  closeModal('settings');
+  showToast('Cache berhasil dibersihkan! Menarik data ulang...', 'success');
+  quickSyncSheets();
 }
 
 // ═══ INISIALISASI ═══
