@@ -608,7 +608,6 @@
         <div>
           <label class="block text-xs font-bold mb-1 text-[var(--muted-foreground)]">URL Google Spreadsheet</label>
           <input id="cfg-sheet-url" type="url" oninput="updateSettingsSpreadsheetIdDisplay()" class="w-full px-3 py-2 text-xs font-mono rounded-xl border border-[var(--border)] bg-[var(--content)]" placeholder="https://docs.google.com/spreadsheets/d/..." />
-          <!-- ✅ DYNAMIC: ID spreadsheet selalu mengikuti URL yang diinput -->
           <p class="text-[10px] text-[var(--muted-foreground)] mt-1">
             ID Spreadsheet: <code id="displayedSpreadsheetId" class="text-[var(--link)]">(Belum diisi)</code>
           </p>
@@ -727,7 +726,6 @@
 <script>
 // ═══════════════════════════════════════════════════════════════
 // KONFIGURASI — Spreadsheet ID selalu diambil dari URL yang diinput user
-// Tidak ada hardcoded ID: parseSpreadsheetId() digunakan di semua fetch
 // ═══════════════════════════════════════════════════════════════
 
 const STORAGE_KEYS = {
@@ -875,14 +873,12 @@ function saveConfig(cfg) {
   try { localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(cfg)); } catch(e) {}
 }
 
-// ✅ Mengambil Spreadsheet ID selalu dari URL yang diinput — tidak ada fallback hardcoded
 function parseSpreadsheetId(url) {
   if (!url) return null;
   const m = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
   return m ? m[1] : null;
 }
 
-// ✅ Update tampilan ID di Settings secara live saat user mengetik URL
 function updateSettingsSpreadsheetIdDisplay() {
   const url   = document.getElementById('cfg-sheet-url').value.trim();
   const sId   = parseSpreadsheetId(url);
@@ -943,14 +939,14 @@ function init() {
   const cfg = loadConfig();
   document.getElementById('cfg-sheet-url').value  = cfg.sheetUrl  || '';
   document.getElementById('cfg-webapp-url').value = cfg.webAppUrl || '';
-  updateSettingsSpreadsheetIdDisplay();  // ✅ Tampilkan ID dari URL yang sudah disimpan
+  updateSettingsSpreadsheetIdDisplay();
 
   populateSrSelectOptions();
   updateViewModeUI();
   switchSheet('INVENTORY');
   renderDateSuggestions();
 
-  if (cfg.sheetUrl) {
+  if (cfg.sheetUrl && parseSpreadsheetId(cfg.sheetUrl)) {
     quickSyncSheets(true);
   } else {
     document.getElementById('syncStatusText').textContent = 'Belum ada URL spreadsheet — atur di ⚙️ Pengaturan';
@@ -1075,7 +1071,6 @@ async function quickSyncSheets(isInitial=false) {
   const cfg  = loadConfig();
   const sId  = parseSpreadsheetId(cfg.sheetUrl);
 
-  // ✅ Jangan sinkron kalau URL belum diisi
   if (!sId) {
     const statusEl = document.getElementById('syncStatusText');
     if (statusEl) statusEl.textContent = 'URL spreadsheet belum diatur';
@@ -1089,10 +1084,15 @@ async function quickSyncSheets(isInitial=false) {
   if (statusEl) statusEl.textContent = 'Menyinkronkan data...';
 
   try {
-    await fetchInventorySheet(sId);
-    await fetchFormMasukSheet(sId);
-    await fetchSummarySrSheet(sId);
+    const okInv = await fetchInventorySheet(sId);
+    const okFbm = await fetchFormMasukSheet(sId);
+    const okSum = await fetchSummarySrSheet(sId);
     if (activeSheet.startsWith('SR')) await fetchSheetCsv(activeSheet, false);
+
+    if (!okInv && !okFbm && !okSum) {
+      throw new Error('Tidak dapat mengakses Spreadsheet. Pastikan akses berbagi diset ke "Anyone with the link" (Viewer).');
+    }
+
     saveLocalData();
     renderDateSuggestions();
     buildDynamicColumnFilterBar();
@@ -1101,7 +1101,7 @@ async function quickSyncSheets(isInitial=false) {
     if (statusEl) statusEl.textContent = `Tersinkron • ${now}`;
     if (!isInitial) showToast('Data berhasil diperbarui dari Google Sheets', 'success');
   } catch(err) {
-    if (statusEl) statusEl.textContent = 'Mode Offline (Lokal)';
+    if (statusEl) statusEl.textContent = 'Gagal Sinkron / Privat';
     if (!isInitial) showToast(err.message || 'Gagal sinkron spreadsheet', 'error');
   } finally {
     if (syncIcon) syncIcon.classList.remove('animate-spin-fast');
@@ -1110,13 +1110,12 @@ async function quickSyncSheets(isInitial=false) {
 
 async function fetchInventorySheet(sId) {
   try {
-    const url = `https://docs.google.com/spreadsheets/d/${sId}/gviz/tq?tqx=out:csv&sheet=INVENTORY`;
+    const url = `https://docs.google.com/spreadsheets/d/${sId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('INVENTORY')}`;
     const res = await fetch(url);
-    if (!res.ok) return;
+    if (!res.ok) return false;
     const csv = await res.text();
-    if (csv.includes('<!DOCTYPE')) return;
+    if (csv.includes('<!DOCTYPE')) return false;
     const lines = csv.split(/\r?\n/).filter(l=>l.trim());
-    if (lines.length < 2) return;
     const items = [];
     for (let i=1; i<lines.length; i++) {
       const cols = splitCSVLine(lines[i]);
@@ -1129,19 +1128,19 @@ async function fetchInventorySheet(sId) {
         divisi: cols[7]||'KITCHEN', stock: parseIndoNumber(cols[8])
       });
     }
-    if (items.length > 0) inventoryData = items;
-  } catch(e) {}
+    inventoryData = items;
+    return true;
+  } catch(e) { return false; }
 }
 
 async function fetchFormMasukSheet(sId) {
   try {
-    const url = `https://docs.google.com/spreadsheets/d/${sId}/gviz/tq?tqx=out:csv&gid=453156449`;
+    const url = `https://docs.google.com/spreadsheets/d/${sId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('FORM BARANG MASUK')}`;
     const res = await fetch(url);
-    if (!res.ok) return;
+    if (!res.ok) return false;
     const csv = await res.text();
-    if (csv.includes('<!DOCTYPE')) return;
+    if (csv.includes('<!DOCTYPE')) return false;
     const lines = csv.split(/\r?\n/).filter(l=>l.trim());
-    if (lines.length < 2) return;
     const items = [];
     for (let i=1; i<lines.length; i++) {
       const cols = splitCSVLine(lines[i]);
@@ -1152,19 +1151,19 @@ async function fetchFormMasukSheet(sId) {
         satuan: cols[3]||'PCS', inQty: parseIndoNumber(cols[4]), divisi: cols[5]||'KITCHEN'
       });
     }
-    if (items.length > 0) formMasukData = items;
-  } catch(e) {}
+    formMasukData = items;
+    return true;
+  } catch(e) { return false; }
 }
 
 async function fetchSummarySrSheet(sId) {
   try {
     const url = `https://docs.google.com/spreadsheets/d/${sId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('SUMMARY SR')}`;
     const res = await fetch(url);
-    if (!res.ok) return;
+    if (!res.ok) return false;
     const csv = await res.text();
-    if (csv.includes('<!DOCTYPE')) return;
+    if (csv.includes('<!DOCTYPE')) return false;
     const lines = csv.split(/\r?\n/).filter(l=>l.trim());
-    if (lines.length < 2) return;
     const items = [];
     for (let i=1; i<lines.length; i++) {
       const cols = splitCSVLine(lines[i]);
@@ -1180,8 +1179,9 @@ async function fetchSummarySrSheet(sId) {
         tglMasuk:   inv ? inv.tglMasuk   : '-'
       });
     }
-    if (items.length > 0) summarySrData = items;
-  } catch(e) {}
+    summarySrData = items;
+    return true;
+  } catch(e) { return false; }
 }
 
 async function fetchSheetCsv(sheetName, triggerRender=true) {
@@ -1541,7 +1541,7 @@ async function submitFormBarangMasuk() {
   saveLocalData(); renderDateSuggestions(); buildDynamicColumnFilterBar();
   const cfg=loadConfig();
   if (cfg.webAppUrl&&cfg.webAppUrl.startsWith('http')) {
-    sendToAppsScript(cfg.webAppUrl,{ action:'input_fbm', tglMasuk, namaBarang, satuan, inQty, divisi, kodeBarang });
+    await sendToAppsScript(cfg.webAppUrl,{ action:'input_fbm', tglMasuk, namaBarang, satuan, inQty, divisi, kodeBarang });
   }
   closeModal('form-masuk');
   showToast(`Barang masuk dicatat! Kode: ${kodeBarang}`,'success');
@@ -1648,7 +1648,9 @@ async function submitSrInput() {
   if (inv) { inv.outQty+=out; inv.stock=Math.max(0,inv.stock-out); }
   saveLocalData(); buildDynamicColumnFilterBar();
   const cfg=loadConfig();
-  if (cfg.webAppUrl&&cfg.webAppUrl.startsWith('http')) sendToAppsScript(cfg.webAppUrl,{ action:'input_sr', sheetName:targetSr, kodeBarang, out });
+  if (cfg.webAppUrl&&cfg.webAppUrl.startsWith('http')) {
+    await sendToAppsScript(cfg.webAppUrl,{ action:'input_sr', sheetName:targetSr, kodeBarang, out });
+  }
   closeModal('input-sr');
   showToast(`Berhasil dicatat ke ${targetSr}!`,'success');
   if (activeSheet!==targetSr) switchSheet(targetSr);
@@ -1656,8 +1658,13 @@ async function submitSrInput() {
 }
 async function sendToAppsScript(url, payload) {
   try {
-    await fetch(url,{ method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain'}, body:JSON.stringify(payload) });
-    showToast('Tersimpan langsung ke Google Sheets!','success');
+    await fetch(url,{
+      method:'POST',
+      mode:'no-cors',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify(payload)
+    });
+    showToast('Terkirim ke Apps Script!','success');
   } catch(e) { showToast('Gagal koneksi Apps Script (tersimpan lokal)','warning'); }
 }
 
@@ -1812,7 +1819,6 @@ function saveConnectionSettings() {
   const sheetUrl  = document.getElementById('cfg-sheet-url').value.trim();
   const webAppUrl = document.getElementById('cfg-webapp-url').value.trim();
 
-  // ✅ Validasi: pastikan URL berisi ID spreadsheet yang valid sebelum menyimpan
   if (sheetUrl && !parseSpreadsheetId(sheetUrl)) {
     showToast('URL spreadsheet tidak valid — pastikan mengandung ID yang benar','error');
     return;
@@ -1820,8 +1826,10 @@ function saveConnectionSettings() {
 
   saveConfig({ sheetUrl, webAppUrl });
   updateSettingsSpreadsheetIdDisplay();
-  showToast('Pengaturan koneksi berhasil disimpan','success');
+  showToast('Pengaturan disimpan, menarik data...','success');
   closeModal('settings');
+
+  if (sheetUrl) quickSyncSheets(false);
 }
 
 function copyAppsScriptCode() {
@@ -1846,7 +1854,7 @@ function openModal(id) {
     if (!document.getElementById('fbm-tgl').value) setFbmDate(getTodayDateStr());
     renderDateSuggestions(); updateFbmCodePreview();
   }
-  if (id==='settings') updateSettingsSpreadsheetIdDisplay();  // ✅ refresh saat modal dibuka
+  if (id==='settings') updateSettingsSpreadsheetIdDisplay();
 }
 function closeModal(id) { document.getElementById(`modal-${id}`).classList.add('hidden'); document.body.style.overflow=''; }
 
