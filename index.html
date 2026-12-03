@@ -135,6 +135,9 @@
         <button onclick="switchSheet('INVENTORY')" id="dtab-INVENTORY" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">
           📦 INVENTORY
         </button>
+        <button onclick="switchSheet('TOTAL STOK')" id="dtab-TOTALSTOK" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer hover:bg-[var(--content)] text-[var(--muted-foreground)]">
+          🧮 TOTAL STOK
+        </button>
         <button onclick="switchSheet('SUMMARY SR')" id="dtab-SUMMARY" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer hover:bg-[var(--content)] text-[var(--muted-foreground)]">
           📊 SUMMARY SR
         </button>
@@ -203,6 +206,7 @@
         <select id="sheetSelector" onchange="onSheetChange(this.value)" class="w-full pl-2.5 pr-7 py-1.5 text-xs font-bold rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] appearance-none cursor-pointer">
           <optgroup label="📦 Ringkasan Master">
             <option value="INVENTORY" selected>📦 INVENTORY (Check Stock)</option>
+            <option value="TOTAL STOK">🧮 TOTAL STOK (Nama &amp; Divisi)</option>
             <option value="SUMMARY SR">📊 SUMMARY SR (Semua OUT)</option>
             <option value="FORM BARANG MASUK">📥 FORM BARANG MASUK</option>
           </optgroup>
@@ -721,6 +725,21 @@
     </div>
   </div>
 
+  <!-- ═══ MODAL 7: IN-PAGE CONFIRM ═══ -->
+  <div id="modal-confirm" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4">
+    <div class="modal-backdrop fixed inset-0 bg-black/60" onclick="closeConfirmModal()"></div>
+    <div class="responsive-modal-box relative w-full max-w-sm bg-[var(--background)] rounded-2xl shadow-2xl border border-[var(--border)] overflow-hidden z-10 p-5 space-y-4">
+      <div class="space-y-1">
+        <h3 id="confirmModalTitle" class="text-sm font-extrabold text-[var(--foreground)]">Konfirmasi</h3>
+        <p id="confirmModalMessage" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 text-xs font-bold rounded-xl border border-[var(--border)] hover:bg-[var(--content)] cursor-pointer">Batal</button>
+        <button type="button" id="confirmModalOkBtn" onclick="executeConfirmModal()" class="px-4 py-2 text-xs font-bold rounded-xl bg-[var(--error)] text-white hover:opacity-90 cursor-pointer">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toastContainer" class="fixed top-3 left-4 right-4 z-[70] space-y-2 flex flex-col items-center pointer-events-none"></div>
 
 <script>
@@ -911,24 +930,42 @@ function saveLocalData() {
   } catch(e) {}
 }
 
-async function clearAppCache() {
-  if (!confirm('Hapus semua cache data lokal? Data akan ditarik ulang dari Google Sheets.')) return;
-  try {
-    localStorage.removeItem(STORAGE_KEYS.INVENTORY);
-    localStorage.removeItem(STORAGE_KEYS.FORM_MASUK);
-    localStorage.removeItem(STORAGE_KEYS.SUMMARY_SR);
-    localStorage.removeItem(STORAGE_KEYS.SR_SHEETS);
-    if ('caches' in window) {
-      const cacheNames = await caches.keys();
-      await Promise.all(cacheNames.map(name => caches.delete(name)));
-    }
-  } catch(e) {}
-  inventoryData = []; formMasukData = []; summarySrData = []; srSheetsData = {};
-  buildDynamicColumnFilterBar();
-  filterData();
-  closeModal('settings');
-  showToast('Cache berhasil dibersihkan! Menarik data ulang...','success');
-  quickSyncSheets();
+let pendingConfirmCallback = null;
+function showConfirmModal(title, message, onConfirm) {
+  pendingConfirmCallback = onConfirm;
+  document.getElementById('confirmModalTitle').textContent = title;
+  document.getElementById('confirmModalMessage').textContent = message;
+  document.getElementById('modal-confirm').classList.remove('hidden');
+}
+function closeConfirmModal() {
+  pendingConfirmCallback = null;
+  document.getElementById('modal-confirm').classList.add('hidden');
+}
+function executeConfirmModal() {
+  const cb = pendingConfirmCallback;
+  closeConfirmModal();
+  if (cb) cb();
+}
+
+function clearAppCache() {
+  showConfirmModal('Hapus Cache Lokal', 'Hapus semua cache data lokal? Data akan ditarik ulang dari Google Sheets.', async () => {
+    try {
+      localStorage.removeItem(STORAGE_KEYS.INVENTORY);
+      localStorage.removeItem(STORAGE_KEYS.FORM_MASUK);
+      localStorage.removeItem(STORAGE_KEYS.SUMMARY_SR);
+      localStorage.removeItem(STORAGE_KEYS.SR_SHEETS);
+      if ('caches' in window) {
+        const cacheNames = await caches.keys();
+        await Promise.all(cacheNames.map(name => caches.delete(name)));
+      }
+    } catch(e) {}
+    inventoryData = []; formMasukData = []; summarySrData = []; srSheetsData = {};
+    buildDynamicColumnFilterBar();
+    filterData();
+    closeModal('settings');
+    showToast('Cache berhasil dibersihkan! Menarik data ulang...','success');
+    quickSyncSheets();
+  });
 }
 
 // ═══ INISIALISASI ═══
@@ -997,20 +1034,26 @@ function navigateSr(delta) {
     const m = activeSheet.match(/^SR(\d+)$/);
     if (m) { let n = parseInt(m[1])+delta; if(n<1) n=31; if(n>31) n=1; switchSheet(`SR${n}`); return; }
   }
-  if (activeSheet==='INVENTORY') switchSheet(delta>0 ? 'SUMMARY SR' : 'SR31');
-  else if (activeSheet==='SUMMARY SR') switchSheet(delta>0 ? 'FORM BARANG MASUK' : 'INVENTORY');
+  if (activeSheet==='INVENTORY') switchSheet(delta>0 ? 'TOTAL STOK' : 'SR31');
+  else if (activeSheet==='TOTAL STOK') switchSheet(delta>0 ? 'SUMMARY SR' : 'INVENTORY');
+  else if (activeSheet==='SUMMARY SR') switchSheet(delta>0 ? 'FORM BARANG MASUK' : 'TOTAL STOK');
   else if (activeSheet==='FORM BARANG MASUK') switchSheet(delta>0 ? 'SR1' : 'SUMMARY SR');
 }
 function onSheetChange(sheetName) { switchSheet(sheetName); }
 
 function updateDesktopTabsHighlight(sheetName) {
-  ['INVENTORY','SUMMARY','FORM'].forEach(id => {
+  ['INVENTORY','TOTALSTOK','SUMMARY','FORM'].forEach(id => {
     const el = document.getElementById(`dtab-${id}`);
     if (el) { el.classList.remove('bg-[var(--primary)]','text-[var(--primary-foreground)]'); el.classList.add('text-[var(--muted-foreground)]'); }
   });
   const dSel = document.getElementById('desktopSrDropdown');
   if (sheetName === 'INVENTORY') {
     const el = document.getElementById('dtab-INVENTORY');
+    el.classList.add('bg-[var(--primary)]','text-[var(--primary-foreground)]');
+    el.classList.remove('text-[var(--muted-foreground)]');
+    dSel.value = '';
+  } else if (sheetName === 'TOTAL STOK') {
+    const el = document.getElementById('dtab-TOTALSTOK');
     el.classList.add('bg-[var(--primary)]','text-[var(--primary-foreground)]');
     el.classList.remove('text-[var(--muted-foreground)]');
     dSel.value = '';
@@ -1038,6 +1081,7 @@ function switchSheet(sheetName) {
   const typeLabel = document.getElementById('sheetTypeLabel');
   const qtyLabel  = document.getElementById('totalQtyLabel');
   if (sheetName === 'INVENTORY') { typeLabel.textContent='CHECK STOCK TERSEDIA'; qtyLabel.textContent='Total Stok'; }
+  else if (sheetName === 'TOTAL STOK') { typeLabel.textContent='TOTAL SISA STOK (NAMA BARANG & DIVISI)'; qtyLabel.textContent='Total Sisa Stok'; }
   else if (sheetName === 'SUMMARY SR') { typeLabel.textContent='SUMMARY OUT (SR1 - SR31)'; qtyLabel.textContent='Total OUT'; }
   else if (sheetName === 'FORM BARANG MASUK') { typeLabel.textContent='FORM BARANG MASUK'; qtyLabel.textContent='Total Masuk (IN)'; }
   else { typeLabel.textContent=`PENGELUARAN ${sheetName}`; qtyLabel.textContent='Total OUT'; }
@@ -1222,8 +1266,91 @@ async function fetchSheetCsv(sheetName, triggerRender=true) {
 }
 
 // ═══ DATA VALIDATION FILTERS ═══
+function getAggregatedStockData() {
+  const map = new Map();
+  inventoryData.forEach(item => {
+    const divisi = (item.divisi || 'UMUM').trim();
+    const namaBarang = (item.namaBarang || '-').trim();
+    const satuan = (item.satuan || 'PCS').trim();
+    const key = `${divisi.toUpperCase()}|||${namaBarang.toLowerCase()}|||${satuan.toUpperCase()}`;
+    if (!map.has(key)) {
+      map.set(key, {
+        divisi,
+        namaBarang,
+        satuan,
+        batchCount: 0,
+        inQty: 0,
+        outQty: 0,
+        stock: 0,
+        kodeBarang: ''
+      });
+    }
+    const g = map.get(key);
+    g.batchCount += 1;
+    g.inQty += (item.inQty || 0);
+    g.outQty += (item.outQty || 0);
+    g.stock += (item.stock || 0);
+  });
+  return Array.from(map.values()).sort((a, b) => {
+    const dCmp = a.divisi.localeCompare(b.divisi, 'id');
+    if (dCmp !== 0) return dCmp;
+    return a.namaBarang.localeCompare(b.namaBarang, 'id');
+  });
+}
+
+function inspectItemBatches(namaBarang, divisi) {
+  columnFilters.namaBarang = namaBarang;
+  columnFilters.divisi = divisi;
+  columnFilters.tglMasuk = '';
+  columnFilters.kodeBarang = '';
+  switchSheet('INVENTORY');
+  showToast(`Menampilkan batch ${namaBarang} (${divisi})`, 'info');
+}
+
+function toggleDivisionFilterFromSummary(divisi) {
+  columnFilters.divisi = (columnFilters.divisi === divisi) ? '' : divisi;
+  buildDynamicColumnFilterBar();
+  filterData();
+}
+
+function renderDivisionSummaryHtml(items) {
+  const divMap = new Map();
+  items.forEach(it => {
+    const div = it.divisi || 'UMUM';
+    if (!divMap.has(div)) divMap.set(div, { divisi: div, totalStock: 0, itemCount: 0, totalBatch: 0 });
+    const d = divMap.get(div);
+    d.totalStock += (it.stock || 0);
+    d.itemCount += 1;
+    d.totalBatch += (it.batchCount || 1);
+  });
+  const divs = Array.from(divMap.values()).sort((a, b) => b.totalStock - a.totalStock);
+  if (!divs.length) return '';
+  const cards = divs.map(d => {
+    const col = divisiColors[d.divisi] || { bg: '#f1f5f9', text: '#475569' };
+    const isActive = columnFilters.divisi === d.divisi;
+    return `
+      <button type="button" onclick="toggleDivisionFilterFromSummary('${escapeHtml(d.divisi)}')"
+        class="text-left p-3 rounded-2xl border transition-all cursor-pointer active:scale-95 ${isActive ? 'border-[var(--link)] ring-2 ring-[var(--link)]/20 bg-[color-mix(in_srgb,var(--link)_6%,var(--card))]' : 'border-[var(--card-border)] bg-[var(--card)] hover:border-[var(--border)]'} shadow-xs">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase" style="background:${col.bg};color:${col.text}">${escapeHtml(d.divisi)}</span>
+          <span class="text-[10px] text-[var(--muted-foreground)] font-semibold">${d.itemCount} brg • ${d.totalBatch} batch</span>
+        </div>
+        <p class="text-base sm:text-lg font-black font-mono ${d.totalStock > 0 ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${formatIndoQty(d.totalStock)}</p>
+      </button>`;
+  }).join('');
+  return `
+    <div class="mb-3.5">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-bold text-[var(--muted-foreground)]">Rekap Total Sisa Stok per Divisi (klik untuk filter)</span>
+        ${columnFilters.divisi ? `<button type="button" onclick="setColumnFilter('divisi','')" class="text-[11px] font-bold text-[var(--link)] hover:underline cursor-pointer">Tampilkan Semua Divisi</button>` : ''}
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">${cards}</div>
+    </div>`;
+}
+
 function getActiveDataSource() {
   if (activeSheet==='INVENTORY') return inventoryData;
+  if (activeSheet==='TOTAL STOK') return getAggregatedStockData();
   if (activeSheet==='FORM BARANG MASUK') return formMasukData;
   if (activeSheet==='SUMMARY SR') return summarySrData;
   return srSheetsData[activeSheet] || [];
@@ -1246,7 +1373,7 @@ function buildDynamicColumnFilterBar() {
   const filtersToRender = [
     { key:'divisi',    label:'Divisi',      counts: getColumnUniqueValues('divisi') },
     { key:'satuan',    label:'Satuan',      counts: getColumnUniqueValues('satuan') },
-    { key:'tglMasuk',  label:'Batch Masuk', counts: getColumnUniqueValues('tglMasuk') },
+    ...(activeSheet!=='TOTAL STOK' ? [{ key:'tglMasuk',  label:'Batch Masuk', counts: getColumnUniqueValues('tglMasuk') }] : []),
     { key:'namaBarang',label:'Nama Barang', counts: getColumnUniqueValues('namaBarang') },
     ...(activeSheet==='SUMMARY SR' ? [{ key:'tglSr', label:'Sheet SR', counts: getColumnUniqueValues('tglSr') }] : [])
   ];
@@ -1265,7 +1392,7 @@ function buildDynamicColumnFilterBar() {
       </div>`;
   }).join('');
 
-  const stokOptions = activeSheet==='INVENTORY'
+  const stokOptions = (activeSheet==='INVENTORY'||activeSheet==='TOTAL STOK')
     ? [{val:'ada',label:'Ada Stok (> 0)'},{val:'kosong',label:'Habis (0)'}]
     : [{val:'ada',label:'Ada OUT (> 0)'},  {val:'kosong',label:'OUT Nol (0)'}];
   const curStokVal = columnFilters.stokStatus||'';
@@ -1323,11 +1450,11 @@ function filterData() {
     const matchSr   = !columnFilters.tglSr      || item.tglSr      === columnFilters.tglSr;
     let matchStok   = true;
     if (columnFilters.stokStatus==='ada') {
-      if (activeSheet==='INVENTORY') matchStok=(item.stock>0);
+      if (activeSheet==='INVENTORY'||activeSheet==='TOTAL STOK') matchStok=(item.stock>0);
       else if (activeSheet==='FORM BARANG MASUK') matchStok=(item.inQty>0);
       else matchStok=(item.out>0);
     } else if (columnFilters.stokStatus==='kosong') {
-      if (activeSheet==='INVENTORY') matchStok=(item.stock<=0);
+      if (activeSheet==='INVENTORY'||activeSheet==='TOTAL STOK') matchStok=(item.stock<=0);
       else if (activeSheet==='FORM BARANG MASUK') matchStok=(item.inQty<=0);
       else matchStok=(item.out<=0);
     }
@@ -1354,7 +1481,27 @@ function renderView(q) {
 
 function renderTableView(container, q) {
   let theadHtml='', tbodyHtml='';
-  if (activeSheet==='INVENTORY') {
+  let prefixHtml = '';
+  if (activeSheet==='TOTAL STOK') {
+    prefixHtml = renderDivisionSummaryHtml(currentDisplayItems);
+    theadHtml=`<tr><th class="w-10 text-center">No</th><th>Divisi</th><th>Nama Barang</th><th class="text-center">Satuan</th><th class="text-center">Jml Batch</th><th class="text-right">Total IN</th><th class="text-right">Total OUT</th><th class="text-right">Total Sisa Stok</th><th class="text-center">Status</th><th class="text-center w-28">Aksi</th></tr>`;
+    tbodyHtml = currentDisplayItems.map((item,idx) => {
+      const col=divisiColors[item.divisi]||{bg:'#f1f5f9',text:'#475569'};
+      const hasStock=item.stock>0;
+      return `<tr class="border-b border-[var(--card-border)] hover:bg-[color-mix(in_srgb,var(--content)_40%,transparent)] transition-colors">
+        <td class="text-center font-mono text-[11px] text-[var(--muted-foreground)]">${idx+1}</td>
+        <td><span class="px-2 py-0.5 rounded text-[10px] font-black uppercase" style="background:${col.bg};color:${col.text}">${escapeHtml(item.divisi||'UMUM')}</span></td>
+        <td class="font-bold text-[13px]">${highlightText(item.namaBarang,q)}</td>
+        <td class="text-center text-xs font-semibold">${escapeHtml(item.satuan||'PCS')}</td>
+        <td class="text-center font-mono text-xs font-bold text-[var(--muted-foreground)]">${item.batchCount}x</td>
+        <td class="text-right font-mono font-bold text-xs">${formatIndoQty(item.inQty)}</td>
+        <td class="text-right font-mono font-bold text-xs text-[var(--link)]">${formatIndoQty(item.outQty)}</td>
+        <td class="text-right font-mono font-black text-sm ${hasStock?'text-[var(--success)]':'text-[var(--error)]'}">${formatIndoQty(item.stock)}</td>
+        <td class="text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${hasStock?'bg-green-500/10 text-[var(--success)]':'bg-red-500/10 text-[var(--error)]'}">${hasStock?'✓ Ada Stok':'✕ Habis'}</span></td>
+        <td class="text-center"><button onclick="inspectItemBatches('${escapeHtml(item.namaBarang).replace(/'/g,"\\'")}','${escapeHtml(item.divisi).replace(/'/g,"\\'")}')" class="px-2.5 py-1 text-xs font-bold rounded-lg border border-[var(--border)] hover:bg-[var(--content)] active:scale-95 transition-all cursor-pointer">🔍 Batch</button></td>
+      </tr>`;
+    }).join('');
+  } else if (activeSheet==='INVENTORY') {
     theadHtml=`<tr><th class="w-10 text-center">No</th><th>Divisi</th><th>Nama Barang</th><th>Kode Barang</th><th class="text-center">Satuan</th><th class="text-center">Batch Masuk</th><th class="text-right">IN</th><th class="text-right">OUT</th><th class="text-right">Sisa Stok</th><th class="text-center">Status</th><th class="text-center w-28">Aksi</th></tr>`;
     tbodyHtml = currentDisplayItems.map((item,idx) => {
       const col=divisiColors[item.divisi]||{bg:'#f1f5f9',text:'#475569'};
@@ -1423,6 +1570,7 @@ function renderTableView(container, q) {
   }
 
   container.innerHTML = `
+    ${prefixHtml}
     <div class="rounded-2xl border border-[var(--card-border)] bg-[var(--card)] shadow-xs overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse table-dense">
@@ -1434,10 +1582,30 @@ function renderTableView(container, q) {
 }
 
 function renderCardGridView(container, q) {
+  const prefixHtml = activeSheet==='TOTAL STOK' ? renderDivisionSummaryHtml(currentDisplayItems) : '';
   const cardsHtml = currentDisplayItems.map((item,idx) => {
     const col=divisiColors[item.divisi]||{bg:'#f1f5f9',text:'#475569'};
     const sel=selectedIndices.has(idx);
-    if (activeSheet==='INVENTORY') {
+    if (activeSheet==='TOTAL STOK') {
+      const hasStock=item.stock>0;
+      return `<div class="fade-in rounded-2xl border border-[var(--card-border)] bg-[var(--card)] p-3.5 sm:p-4 shadow-xs transition-all flex flex-col justify-between">
+        <div>
+          <div class="flex items-start justify-between gap-2 mb-1.5 sm:mb-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase" style="background:${col.bg};color:${col.text}">${escapeHtml(item.divisi||'UMUM')}</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-[var(--content)] text-[var(--muted-foreground)]">${escapeHtml(item.satuan||'PCS')}</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-[var(--content)] text-[var(--muted-foreground)]">${item.batchCount} batch</span>
+            </div>
+            <span class="text-xs font-black ${hasStock?'text-[var(--success)]':'text-[var(--error)]'}">${hasStock?'✓ Total: '+formatIndoQty(item.stock):'✕ Habis'}</span>
+          </div>
+          <h3 class="text-xs sm:text-sm font-bold leading-snug line-clamp-2">${highlightText(item.namaBarang,q)}</h3>
+        </div>
+        <div class="pt-2.5 sm:pt-3 mt-2.5 sm:mt-3 border-t border-[var(--card-border)] flex items-center justify-between text-xs">
+          <span class="text-[var(--muted-foreground)] text-[10px] sm:text-[11px]">IN: ${formatIndoQty(item.inQty)} • OUT: ${formatIndoQty(item.outQty)}</span>
+          <button onclick="inspectItemBatches('${escapeHtml(item.namaBarang).replace(/'/g,"\\'")}','${escapeHtml(item.divisi).replace(/'/g,"\\'")}')" class="px-3 py-1 text-xs font-bold rounded-lg border border-[var(--border)] hover:bg-[var(--content)] cursor-pointer active:scale-95 transition-all">🔍 Lihat Batch</button>
+        </div>
+      </div>`;
+    } else if (activeSheet==='INVENTORY') {
       const hasStock=item.stock>0;
       return `<div class="fade-in rounded-2xl border ${sel?'border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_6%,transparent)]':'border-[var(--card-border)] bg-[var(--card)]'} p-3.5 sm:p-4 shadow-xs transition-all flex flex-col justify-between">
         <div>
@@ -1488,13 +1656,13 @@ function renderCardGridView(container, q) {
       </div>`;
     }
   }).join('');
-  container.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3.5">${cardsHtml}</div>`;
+  container.innerHTML = `${prefixHtml}<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3.5">${cardsHtml}</div>`;
 }
 
 function updateStats() {
   document.getElementById('resultCount').textContent = currentDisplayItems.length.toLocaleString('id-ID');
   let totalQty=0;
-  if (activeSheet==='INVENTORY') totalQty = currentDisplayItems.reduce((a,it)=>a+(it.stock||0),0);
+  if (activeSheet==='INVENTORY'||activeSheet==='TOTAL STOK') totalQty = currentDisplayItems.reduce((a,it)=>a+(it.stock||0),0);
   else if (activeSheet==='FORM BARANG MASUK') totalQty = currentDisplayItems.reduce((a,it)=>a+(it.inQty||0),0);
   else totalQty = currentDisplayItems.reduce((a,it)=>a+(it.out||0),0);
   document.getElementById('totalQtyVal').textContent = formatIndoQty(totalQty);
@@ -1736,26 +1904,29 @@ function deleteSingleRecordWithPin(displayIdx) {
   const item=currentDisplayItems[displayIdx];
   if (!item) return;
   requestAdminAccess(()=>{
-    if (!confirm(`Hapus catatan ${item.namaBarang} dari ${activeSheet}?`)) return;
-    if (activeSheet==='FORM BARANG MASUK') { const idx=formMasukData.indexOf(item); if(idx>=0) formMasukData.splice(idx,1); }
-    else if (activeSheet.startsWith('SR')) { const arr=srSheetsData[activeSheet]; if(arr){const idx=arr.indexOf(item);if(idx>=0)arr.splice(idx,1);} }
-    saveLocalData(); buildDynamicColumnFilterBar(); filterData();
-    showToast('Catatan berhasil dihapus oleh Admin','success');
+    showConfirmModal('Hapus Catatan', `Hapus catatan ${item.namaBarang} dari ${activeSheet}?`, ()=>{
+      if (activeSheet==='FORM BARANG MASUK') { const idx=formMasukData.indexOf(item); if(idx>=0) formMasukData.splice(idx,1); }
+      else if (activeSheet.startsWith('SR')) { const arr=srSheetsData[activeSheet]; if(arr){const idx=arr.indexOf(item);if(idx>=0)arr.splice(idx,1);} }
+      saveLocalData(); buildDynamicColumnFilterBar(); filterData();
+      showToast('Catatan berhasil dihapus oleh Admin','success');
+    });
   });
 }
 function bulkDeleteWithPin() {
   if (selectedIndices.size===0) return;
   requestAdminAccess(()=>{
-    if (!confirm(`Hapus ${selectedIndices.size} catatan terpilih dari ${activeSheet}?`)) return;
-    if (activeSheet==='FORM BARANG MASUK') {
-      [...selectedIndices].map(i=>currentDisplayItems[i]).forEach(it=>{ const idx=formMasukData.indexOf(it); if(idx>=0)formMasukData.splice(idx,1); });
-    } else if (activeSheet.startsWith('SR')) {
-      const arr=srSheetsData[activeSheet]||[];
-      [...selectedIndices].map(i=>currentDisplayItems[i]).forEach(it=>{ const idx=arr.indexOf(it); if(idx>=0)arr.splice(idx,1); });
-    }
-    const count=selectedIndices.size; exitSelectMode();
-    saveLocalData(); buildDynamicColumnFilterBar(); filterData();
-    showToast(`${count} catatan berhasil dihapus oleh Admin`,'success');
+    const count=selectedIndices.size;
+    showConfirmModal('Hapus Catatan Terpilih', `Hapus ${count} catatan terpilih dari ${activeSheet}?`, ()=>{
+      if (activeSheet==='FORM BARANG MASUK') {
+        [...selectedIndices].map(i=>currentDisplayItems[i]).forEach(it=>{ const idx=formMasukData.indexOf(it); if(idx>=0)formMasukData.splice(idx,1); });
+      } else if (activeSheet.startsWith('SR')) {
+        const arr=srSheetsData[activeSheet]||[];
+        [...selectedIndices].map(i=>currentDisplayItems[i]).forEach(it=>{ const idx=arr.indexOf(it); if(idx>=0)arr.splice(idx,1); });
+      }
+      exitSelectMode();
+      saveLocalData(); buildDynamicColumnFilterBar(); filterData();
+      showToast(`${count} catatan berhasil dihapus oleh Admin`,'success');
+    });
   });
 }
 
