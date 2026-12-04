@@ -341,7 +341,7 @@
       <div class="flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 border-b border-[var(--border)] bg-[var(--card)]">
         <div>
           <h2 class="text-sm sm:text-base font-extrabold">Input Barang Masuk Baru</h2>
-          <p class="text-[11px] sm:text-xs text-[var(--muted-foreground)]">Mencatat ke sheet <strong>FORM BARANG MASUK</strong> (Kolom B-F)</p>
+          <p class="text-[11px] sm:text-xs text-[var(--muted-foreground)]">Mencatat ke <strong>FORM BARANG MASUK</strong> &amp; auto-simpan item baru ke sheet <strong>LIST</strong></p>
         </div>
         <button onclick="closeModal('form-masuk')" class="w-8 h-8 rounded-lg hover:bg-[var(--content)] flex items-center justify-center cursor-pointer text-lg">&times;</button>
       </div>
@@ -384,39 +384,42 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-          <div class="relative">
-            <label class="block text-xs font-bold mb-1 text-[var(--muted-foreground)]">Nama Barang (Kolom C) *</label>
-            <input id="fbm-nama" type="text" placeholder="Ketik nama barang..."
-              autocomplete="off"
-              oninput="updateFbmCodePreview(); onFbmNamaInput(this.value);"
-              class="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-[var(--border)] bg-[var(--content)]" />
-            <div id="fbmNamaSuggestions" class="hidden absolute left-0 right-0 top-full mt-1 max-h-40 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-2xl z-50 divide-y divide-[var(--card-border)]"></div>
+          <!-- NAMA BARANG (SUGESTI DARI LIST NAMA BARANG + INPUT MANUAL) -->
+          <div class="relative" id="wrap-fbm-nama">
+            <div class="flex items-center justify-between mb-1 gap-1">
+              <label class="block text-xs font-bold text-[var(--muted-foreground)]">Nama Barang (Kolom C) *</label>
+              <span id="badge-new-nama" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-[var(--warning)]">+ Baru ke LIST NAMA BARANG</span>
+            </div>
+            <div class="relative">
+              <input id="fbm-nama" type="text" placeholder="Pilih atau ketik nama barang baru..."
+                autocomplete="off"
+                onfocus="showFbmListSuggestions('nama', this.value)"
+                oninput="updateFbmCodePreview(); showFbmListSuggestions('nama', this.value);"
+                class="w-full pl-3.5 pr-8 py-2.5 text-xs sm:text-sm rounded-xl border border-[var(--border)] bg-[var(--content)]" />
+              <button type="button" onclick="toggleFbmListSuggestions('nama')" class="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg hover:bg-[var(--border)]/50 flex items-center justify-center text-[var(--muted-foreground)] cursor-pointer" title="Lihat daftar LIST NAMA BARANG">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+            </div>
+            <div id="fbmNamaSuggestions" class="hidden absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-2xl z-50 divide-y divide-[var(--card-border)]"></div>
           </div>
 
-          <div>
-            <label class="block text-xs font-bold mb-1 text-[var(--muted-foreground)]">Satuan (Kolom D) *</label>
-            <div class="flex gap-1.5">
-              <select id="fbm-satuan" onchange="updateFbmCodePreview()" class="flex-1 px-3 py-2.5 text-xs sm:text-sm font-bold rounded-xl border border-[var(--border)] bg-[var(--content)]">
-                <option value="BOTOL">BOTOL</option>
-                <option value="KG">KG</option>
-                <option value="PACK">PACK</option>
-                <option value="PCS">PCS</option>
-                <option value="KOTAK">KOTAK</option>
-                <option value="PAPAN">PAPAN</option>
-                <option value="KALENG">KALENG</option>
-                <option value="DUS">DUS</option>
-                <option value="PAIL">PAIL</option>
-                <option value="ROLL">ROLL</option>
-                <option value="KARUNG">KARUNG</option>
-                <option value="TIM">TIM</option>
-                <option value="JERIGEN">JERIGEN</option>
-                <option value="GR">GR</option>
-                <option value="BUNGKUS">BUNGKUS</option>
-              </select>
-              <input id="fbm-custom-satuan" type="text" placeholder="Lainnya..."
-                oninput="document.getElementById('fbm-satuan').value=''; updateFbmCodePreview();"
-                class="w-20 sm:w-24 px-2 py-2.5 text-xs rounded-xl border border-[var(--border)] bg-[var(--content)]" />
+          <!-- SATUAN (SUGESTI DARI LIST SATUAN + INPUT MANUAL) -->
+          <div class="relative" id="wrap-fbm-satuan">
+            <div class="flex items-center justify-between mb-1 gap-1">
+              <label class="block text-xs font-bold text-[var(--muted-foreground)]">Satuan (Kolom D) *</label>
+              <span id="badge-new-satuan" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-[var(--warning)]">+ Baru ke LIST SATUAN</span>
             </div>
+            <div class="relative">
+              <input id="fbm-satuan" type="text" placeholder="Pilih atau ketik satuan baru..."
+                autocomplete="off"
+                onfocus="showFbmListSuggestions('satuan', this.value)"
+                oninput="updateFbmCodePreview(); showFbmListSuggestions('satuan', this.value);"
+                class="w-full pl-3.5 pr-8 py-2.5 text-xs sm:text-sm font-bold uppercase rounded-xl border border-[var(--border)] bg-[var(--content)]" />
+              <button type="button" onclick="toggleFbmListSuggestions('satuan')" class="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg hover:bg-[var(--border)]/50 flex items-center justify-center text-[var(--muted-foreground)] cursor-pointer" title="Lihat daftar LIST SATUAN">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+            </div>
+            <div id="fbmSatuanSuggestions" class="hidden absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-2xl z-50 divide-y divide-[var(--card-border)]"></div>
           </div>
         </div>
 
@@ -431,22 +434,29 @@
             </div>
           </div>
 
-          <div>
-            <label class="block text-xs font-bold mb-1 text-[var(--muted-foreground)]">Divisi (Kolom F) *</label>
-            <select id="fbm-divisi" onchange="updateFbmCodePreview()" class="w-full px-3.5 py-2.5 text-xs sm:text-sm font-bold rounded-xl border border-[var(--border)] bg-[var(--content)]">
-              <option value="KITCHEN">KITCHEN</option>
-              <option value="BAR">BAR</option>
-              <option value="PASTRY">PASTRY</option>
-              <option value="POWER UP">POWER UP</option>
-              <option value="EMPLOYEE MEALS">EMPLOYEE MEALS</option>
-              <option value="SERVER">SERVER</option>
-            </select>
+          <!-- DIVISI (SUGESTI DARI LIST DIVISI + INPUT MANUAL) -->
+          <div class="relative" id="wrap-fbm-divisi">
+            <div class="flex items-center justify-between mb-1 gap-1">
+              <label class="block text-xs font-bold text-[var(--muted-foreground)]">Divisi (Kolom F) *</label>
+              <span id="badge-new-divisi" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-[var(--warning)]">+ Baru ke LIST DIVISI</span>
+            </div>
+            <div class="relative">
+              <input id="fbm-divisi" type="text" value="KITCHEN" placeholder="Pilih atau ketik divisi baru..."
+                autocomplete="off"
+                onfocus="showFbmListSuggestions('divisi', this.value)"
+                oninput="updateFbmCodePreview(); showFbmListSuggestions('divisi', this.value);"
+                class="w-full pl-3.5 pr-8 py-2.5 text-xs sm:text-sm font-bold uppercase rounded-xl border border-[var(--border)] bg-[var(--content)]" />
+              <button type="button" onclick="toggleFbmListSuggestions('divisi')" class="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg hover:bg-[var(--border)]/50 flex items-center justify-center text-[var(--muted-foreground)] cursor-pointer" title="Lihat daftar LIST DIVISI">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+            </div>
+            <div id="fbmDivisiSuggestions" class="hidden absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-2xl z-50 divide-y divide-[var(--card-border)]"></div>
           </div>
         </div>
       </div>
 
       <div class="p-4 sm:p-6 border-t border-[var(--border)] bg-[var(--card)] flex flex-col sm:flex-row items-center justify-between gap-3 safe-bottom">
-        <p class="text-[11px] text-[var(--muted-foreground)] hidden sm:block">Menambah baris ke FORM BARANG MASUK dan memperbarui stok INVENTORY.</p>
+        <p class="text-[11px] text-[var(--muted-foreground)] hidden sm:block">Item baru otomatis tersimpan ke sheet <strong>LIST NAMA BARANG</strong>, <strong>LIST SATUAN</strong> &amp; <strong>LIST DIVISI</strong>.</p>
         <div class="flex items-center gap-2 w-full sm:w-auto">
           <button type="button" onclick="closeModal('form-masuk')" class="flex-1 sm:flex-initial px-4 py-2.5 text-xs font-bold rounded-xl border border-[var(--border)] hover:bg-[var(--content)] cursor-pointer">Batal</button>
           <button id="saveFbmBtn" onclick="submitFormBarangMasuk()" class="flex-1 sm:flex-initial px-5 py-2.5 text-xs font-bold rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-sm">
@@ -624,17 +634,39 @@
 
         <details class="rounded-xl border border-[var(--card-border)] bg-[var(--card)] overflow-hidden">
           <summary class="px-4 py-3 text-xs font-bold cursor-pointer hover:bg-[var(--content)] flex items-center justify-between">
-            <span>📖 Kode Apps Script Terbaru (Pemisah Semicolon ;)</span>
+            <span>📖 Kode Apps Script Terbaru (Auto-Save LIST &amp; Semicolon ;)</span>
             <span class="text-[10px] text-[var(--link)]">Lihat Script</span>
           </summary>
           <div class="p-4 border-t border-[var(--card-border)] space-y-3 text-xs text-[var(--muted-foreground)]">
-            <p>Paste kode berikut di <strong>Extensions → Apps Script</strong> Spreadsheet Anda:</p>
+            <p>Paste kode berikut di <strong>Extensions → Apps Script</strong> Spreadsheet Anda (lalu Deploy ulang Web App):</p>
             <div class="relative">
               <pre id="appsScriptSnippet" class="p-3 bg-black text-green-400 font-mono text-[10px] rounded-lg overflow-x-auto whitespace-pre">function doPost(e) {
   var data = JSON.parse(e.postData.contents);
   var ss = SpreadsheetApp.getActiveSpreadsheet();
 
-  // 1. INPUT FORM BARANG MASUK (Kolom B-F Nilai, Kolom A Rumus ;)
+  function appendIfNotExists(sheetName, headerText, newValue) {
+    if (!newValue) return false;
+    var cleanVal = String(newValue).trim();
+    if (!cleanVal) return false;
+    var listSheet = ss.getSheetByName(sheetName);
+    if (!listSheet) {
+      listSheet = ss.insertSheet(sheetName);
+      listSheet.getRange(1, 1).setValue(headerText);
+    }
+    var lastRow = listSheet.getLastRow();
+    if (lastRow &gt;= 1) {
+      var values = listSheet.getRange(1, 1, lastRow, 1).getValues();
+      for (var i = 0; i &lt; values.length; i++) {
+        if (String(values[i][0]).trim().toLowerCase() === cleanVal.toLowerCase()) {
+          return false;
+        }
+      }
+    }
+    listSheet.getRange(lastRow + 1, 1).setValue(cleanVal);
+    return true;
+  }
+
+  // 1. INPUT FORM BARANG MASUK + AUTO-SIMPAN KE LIST SHEET MASING-MASING
   if (data.action === 'input_fbm') {
     var sheet = ss.getSheetByName('FORM BARANG MASUK');
     if (!sheet) sheet = ss.insertSheet('FORM BARANG MASUK');
@@ -646,12 +678,17 @@
     sheet.getRange(row, 6).setValue(data.divisi);
     
     // Rumus Kolom A dengan pemisah semicolon (;)
-    var fbmFormula = '=IF(C' + row + '="";"";("("&F' + row + '&")"&C' + row + '&"("&D' + row + '&")"&TEXT(COUNTA(B$2:B' + row + ');"0000")))';
+    var fbmFormula = '=IF(C' + row + '="";"";("("&amp;F' + row + '&amp;")"&amp;C' + row + '&amp;"("&amp;D' + row + '&amp;")"&amp;TEXT(COUNTA(B$2:B' + row + ');"0000")))';
     try {
       sheet.getRange(row, 1).setFormula(fbmFormula);
     } catch(err) {
-      sheet.getRange(row, 1).setFormula('=IF(C' + row + '="","",("("&F' + row + '&")"&C' + row + '&"("&D' + row + '&")"&TEXT(COUNTA(B$2:B' + row + '),"0000")))');
+      sheet.getRange(row, 1).setFormula('=IF(C' + row + '="","",("("&amp;F' + row + '&amp;")"&amp;C' + row + '&amp;"("&amp;D' + row + '&amp;")"&amp;TEXT(COUNTA(B$2:B' + row + '),"0000")))');
     }
+
+    appendIfNotExists('LIST NAMA BARANG', 'LIST NAMA BARANG', data.namaBarang);
+    appendIfNotExists('LIST SATUAN', 'LIST SATUAN', data.satuan);
+    appendIfNotExists('LIST DIVISI', 'LIST DIVISI', data.divisi);
+
     return ContentService.createTextOutput(JSON.stringify({status: 'success', row: row})).setMimeType(ContentService.MimeType.JSON);
   }
 
@@ -664,10 +701,9 @@
     sheet.getRange(row, 2).setValue(data.kodeBarang);
     sheet.getRange(row, 4).setValue(data.out);
     
-    // Rumus Kolom A, C, E dengan pemisah semicolon (;)
     var formA = '=IFNA(XLOOKUP(B' + row + ';INVENTORY!A:A;INVENTORY!B:B;"-";0);"")';
     var formC = '=IFNA(XLOOKUP(B' + row + ';INVENTORY!A:A;INVENTORY!I:I;0;0);"")';
-    var formE = '=IF(D' + row + '<>"";"' + sheetName + '";"")';
+    var formE = '=IF(D' + row + '&lt;&gt;"";"' + sheetName + '";"")';
     
     try {
       sheet.getRange(row, 1).setFormula(formA);
@@ -676,7 +712,7 @@
     } catch(err) {
       sheet.getRange(row, 1).setFormula('=IFNA(XLOOKUP(B' + row + ',INVENTORY!A:A,INVENTORY!B:B,"-",0),"")');
       sheet.getRange(row, 3).setFormula('=IFNA(XLOOKUP(B' + row + ',INVENTORY!A:A,INVENTORY!I:I,0,0),"")');
-      sheet.getRange(row, 5).setFormula('=IF(D' + row + '<>"","' + sheetName + '","")');
+      sheet.getRange(row, 5).setFormula('=IF(D' + row + '&lt;&gt;"","' + sheetName + '","")');
     }
     return ContentService.createTextOutput(JSON.stringify({status: 'success', row: row})).setMimeType(ContentService.MimeType.JSON);
   }
@@ -744,42 +780,44 @@
 
 <script>
 // ═══════════════════════════════════════════════════════════════
-// KONFIGURASI — Spreadsheet ID selalu diambil dari URL yang diinput user
+// KONFIGURASI — Tersinkron dengan sheet LIST NAMA BARANG, LIST SATUAN, LIST DIVISI
 // ═══════════════════════════════════════════════════════════════
 
+const DEFAULT_SPREADSHEET_URL = 'https://docs.google.com/spreadsheets/d/1gId8wgYgwsZm33eM6_FZ9q39RviNsVacsWGmoYsbJqM/edit?gid=1365708241#gid=1365708241';
+
 const STORAGE_KEYS = {
-  INVENTORY:   'sr_inventory_v5',
-  FORM_MASUK:  'sr_form_masuk_v5',
-  SUMMARY_SR:  'sr_summary_sr_v5',
-  SR_SHEETS:   'sr_sheets_records_v5',
-  CONFIG:      'sr_config_v5',
+  INVENTORY:   'sr_inventory_v6',
+  FORM_MASUK:  'sr_form_masuk_v6',
+  SUMMARY_SR:  'sr_summary_sr_v6',
+  SR_SHEETS:   'sr_sheets_records_v6',
+  LIST_NAMA:   'sr_list_nama_v6',
+  LIST_SATUAN: 'sr_list_satuan_v6',
+  LIST_DIVISI: 'sr_list_divisi_v6',
+  CONFIG:      'sr_config_v6',
   THEME:       'sr_inventory_theme',
-  ADMIN_PIN:   'sr_admin_pin_v5',
+  ADMIN_PIN:   'sr_admin_pin_v6',
   VIEW_MODE:   'sr_view_mode_pref'
 };
 
-const MASTER_NAMA_BARANG = [
-  "Parsley Jays 20 Gr","Gula Pasir","Telur","Tepung Beras Rose Brand 500 Gr","Basil Leaves Jays 20 Gr",
-  "Cabe Bubuk Koepoe 1000 Gr","Thyme Leaves Jays 27 Gr","Bay Leaves 8 gr","Wijen Panggang Koepoe 90 Gr",
-  "Royco Sapi 220 Gr","Merica Putih Halus Abrofood 1000 Gr","Kecap Asin Angsa 600 Ml","Mushroom Dark Soy Sauce PRB 600 Ml",
-  "Yellow Cheddar Anchor 82 slices","Tepung Tapioka Tani 500 Gr","Powder Red Velvet Revoneiro 500 Gr",
-  "Powder Taro Revoneiro 500 Gr","Powder Salted Machiato Toffin 1000 Gr","Syrup Strawberry Monin 700 Ml",
-  "Biskuit Lotus Biscoff 250 Gr","Syrup Peach Monin 700 Ml","Syrup Lemonade Monin 700 Ml","Minyak Goreng Sari Murni 2000 Ml",
-  "Saus Tomat Belibis 5000 Gr","Thinwall 1000 Ml","Kentang Shoestring","Kentang Crinkle","Daging Sapi Inside",
-  "Ayam Potong 4","Beras Bujang Marantau 30000 Gr","Beans Blend Espresso 1000 Gr","SKM Carnation 488 Gr",
-  "Handglove Karet M","Sabun Cuci Piring Mama Lemon 610 Ml","Detergent Daia","Susu UHT Diamond 1000 Ml",
-  "Ramyun Spicy Chicken Nongshim 120 Gr","Chocolatos","Leci Kaleng Mamata 565 Gr","Kertas Thermal Forte 80*80"
+const FALLBACK_NAMA_BARANG = [
+  "Aren Cair Goolaka 1000 Ml","Beans Arabica 1000 Gr","Beans Blend Espresso 1000 Gr",
+  "Biskuit Lotus Biscoff 250 Gr","Chocolatos","Gula Pasir","Telur"
 ];
+const FALLBACK_SATUAN = ["BOTOL","KG","PACK","PCS","KOTAK","PAPAN","KALENG","DUS","PAIL","ROLL","KARUNG","TIM","JERIGEN","GR","BUNGKUS"];
+const FALLBACK_DIVISI = ["KITCHEN","BAR","PASTRY","POWER UP","EMPLOYEE MEALS","SERVER"];
 
 // State
-let inventoryData   = [];
-let formMasukData   = [];
-let summarySrData   = [];
-let srSheetsData    = {};
-let activeSheet     = 'INVENTORY';
+let inventoryData    = [];
+let formMasukData    = [];
+let summarySrData    = [];
+let srSheetsData     = {};
+let listNamaBarang   = [...FALLBACK_NAMA_BARANG];
+let listSatuan       = [...FALLBACK_SATUAN];
+let listDivisi       = [...FALLBACK_DIVISI];
+let activeSheet      = 'INVENTORY';
 let currentDisplayItems = [];
-let selectedIndices = new Set();
-let inSelectMode    = false;
+let selectedIndices  = new Set();
+let inSelectMode     = false;
 
 let columnFilters = {
   divisi: '', namaBarang: '', kodeBarang: '',
@@ -789,10 +827,10 @@ let columnFilters = {
 const isMobileDevice = window.innerWidth < 768;
 let currentViewMode = localStorage.getItem(STORAGE_KEYS.VIEW_MODE) || (isMobileDevice ? 'cards' : 'table');
 
-let isAdminMode       = false;
-let adminPin          = '1234';
+let isAdminMode        = false;
+let adminPin           = '1234';
 let pendingAdminAction = null;
-let pinInputBuffer    = '';
+let pinInputBuffer     = '';
 
 const divisiColors = {
   'KITCHEN':        { bg: '#fef3c7', text: '#b45309', border: '#fde68a' },
@@ -833,6 +871,16 @@ function parseKodeBarangInfo(kode) {
   const m = String(kode).match(/^\(([^)]+)\)(.*?)\(([^)]+)\)(.*)$/);
   if (m) return { divisi: m[1].trim(), nama: m[2].trim(), satuan: m[3].trim(), nomor: m[4].trim() };
   return { divisi: 'UMUM', nama: kode, satuan: 'PCS', nomor: '' };
+}
+function uniqueSortedList(arr) {
+  const seen = new Map();
+  arr.forEach(v => {
+    const clean = String(v || '').trim();
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) seen.set(key, clean);
+  });
+  return Array.from(seen.values()).sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
 }
 
 // ═══ DATE HELPERS ═══
@@ -884,9 +932,13 @@ function onNativeDateChange(val) {
 function loadConfig() {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.CONFIG);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (!parsed.sheetUrl) parsed.sheetUrl = DEFAULT_SPREADSHEET_URL;
+      return parsed;
+    }
   } catch(e) {}
-  return { sheetUrl: '', webAppUrl: '' };
+  return { sheetUrl: DEFAULT_SPREADSHEET_URL, webAppUrl: '' };
 }
 function saveConfig(cfg) {
   try { localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(cfg)); } catch(e) {}
@@ -919,14 +971,23 @@ function loadLocalData() {
     if (rSum) summarySrData = JSON.parse(rSum);
     const rSr = localStorage.getItem(STORAGE_KEYS.SR_SHEETS);
     if (rSr) srSheetsData = JSON.parse(rSr);
+    const rNama = localStorage.getItem(STORAGE_KEYS.LIST_NAMA);
+    if (rNama) listNamaBarang = JSON.parse(rNama);
+    const rSat = localStorage.getItem(STORAGE_KEYS.LIST_SATUAN);
+    if (rSat) listSatuan = JSON.parse(rSat);
+    const rDiv = localStorage.getItem(STORAGE_KEYS.LIST_DIVISI);
+    if (rDiv) listDivisi = JSON.parse(rDiv);
   } catch(e) {}
 }
 function saveLocalData() {
   try {
-    localStorage.setItem(STORAGE_KEYS.INVENTORY,  JSON.stringify(inventoryData));
-    localStorage.setItem(STORAGE_KEYS.FORM_MASUK, JSON.stringify(formMasukData));
-    localStorage.setItem(STORAGE_KEYS.SUMMARY_SR, JSON.stringify(summarySrData));
-    localStorage.setItem(STORAGE_KEYS.SR_SHEETS,  JSON.stringify(srSheetsData));
+    localStorage.setItem(STORAGE_KEYS.INVENTORY,   JSON.stringify(inventoryData));
+    localStorage.setItem(STORAGE_KEYS.FORM_MASUK,  JSON.stringify(formMasukData));
+    localStorage.setItem(STORAGE_KEYS.SUMMARY_SR,  JSON.stringify(summarySrData));
+    localStorage.setItem(STORAGE_KEYS.SR_SHEETS,   JSON.stringify(srSheetsData));
+    localStorage.setItem(STORAGE_KEYS.LIST_NAMA,   JSON.stringify(listNamaBarang));
+    localStorage.setItem(STORAGE_KEYS.LIST_SATUAN, JSON.stringify(listSatuan));
+    localStorage.setItem(STORAGE_KEYS.LIST_DIVISI, JSON.stringify(listDivisi));
   } catch(e) {}
 }
 
@@ -950,16 +1011,19 @@ function executeConfirmModal() {
 function clearAppCache() {
   showConfirmModal('Hapus Cache Lokal', 'Hapus semua cache data lokal? Data akan ditarik ulang dari Google Sheets.', async () => {
     try {
-      localStorage.removeItem(STORAGE_KEYS.INVENTORY);
-      localStorage.removeItem(STORAGE_KEYS.FORM_MASUK);
-      localStorage.removeItem(STORAGE_KEYS.SUMMARY_SR);
-      localStorage.removeItem(STORAGE_KEYS.SR_SHEETS);
+      [
+        STORAGE_KEYS.INVENTORY, STORAGE_KEYS.FORM_MASUK, STORAGE_KEYS.SUMMARY_SR,
+        STORAGE_KEYS.SR_SHEETS, STORAGE_KEYS.LIST_NAMA, STORAGE_KEYS.LIST_SATUAN, STORAGE_KEYS.LIST_DIVISI
+      ].forEach(k => localStorage.removeItem(k));
       if ('caches' in window) {
         const cacheNames = await caches.keys();
         await Promise.all(cacheNames.map(name => caches.delete(name)));
       }
     } catch(e) {}
     inventoryData = []; formMasukData = []; summarySrData = []; srSheetsData = {};
+    listNamaBarang = [...FALLBACK_NAMA_BARANG];
+    listSatuan = [...FALLBACK_SATUAN];
+    listDivisi = [...FALLBACK_DIVISI];
     buildDynamicColumnFilterBar();
     filterData();
     closeModal('settings');
@@ -974,7 +1038,7 @@ function init() {
   loadLocalData();
 
   const cfg = loadConfig();
-  document.getElementById('cfg-sheet-url').value  = cfg.sheetUrl  || '';
+  document.getElementById('cfg-sheet-url').value  = cfg.sheetUrl  || DEFAULT_SPREADSHEET_URL;
   document.getElementById('cfg-webapp-url').value = cfg.webAppUrl || '';
   updateSettingsSpreadsheetIdDisplay();
 
@@ -1111,6 +1175,28 @@ function splitCSVLine(line) {
   return res;
 }
 
+async function fetchSingleColumnList(sId, sheetName) {
+  try {
+    const url = `https://docs.google.com/spreadsheets/d/${sId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}`;
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const csv = await res.text();
+    if (csv.includes('<!DOCTYPE')) return null;
+    const lines = csv.split(/\r?\n/).filter(l => l.trim());
+    const items = [];
+    for (let i = 1; i < lines.length; i++) {
+      const cols = splitCSVLine(lines[i]);
+      const val = (cols[0] || '').trim();
+      if (val && val.toUpperCase() !== sheetName.toUpperCase()) {
+        items.push(val);
+      }
+    }
+    return uniqueSortedList(items);
+  } catch (e) {
+    return null;
+  }
+}
+
 async function quickSyncSheets(isInitial=false) {
   const cfg  = loadConfig();
   const sId  = parseSpreadsheetId(cfg.sheetUrl);
@@ -1125,25 +1211,40 @@ async function quickSyncSheets(isInitial=false) {
   const syncIcon = document.getElementById('syncIcon');
   const statusEl = document.getElementById('syncStatusText');
   if (syncIcon) syncIcon.classList.add('animate-spin-fast');
-  if (statusEl) statusEl.textContent = 'Menyinkronkan data...';
+  if (statusEl) statusEl.textContent = 'Menyinkronkan data & master list...';
 
   try {
-    const okInv = await fetchInventorySheet(sId);
-    const okFbm = await fetchFormMasukSheet(sId);
-    const okSum = await fetchSummarySrSheet(sId);
+    const [okInv, okFbm, okSum, fetchedNama, fetchedSatuan, fetchedDivisi] = await Promise.all([
+      fetchInventorySheet(sId),
+      fetchFormMasukSheet(sId),
+      fetchSummarySrSheet(sId),
+      fetchSingleColumnList(sId, 'LIST NAMA BARANG'),
+      fetchSingleColumnList(sId, 'LIST SATUAN'),
+      fetchSingleColumnList(sId, 'LIST DIVISI')
+    ]);
+
     if (activeSheet.startsWith('SR')) await fetchSheetCsv(activeSheet, false);
 
     if (!okInv && !okFbm && !okSum) {
       throw new Error('Tidak dapat mengakses Spreadsheet. Pastikan akses berbagi diset ke "Anyone with the link" (Viewer).');
     }
 
+    // Gabungkan data list dari sheet master + data yang sudah terpakai di INVENTORY/FORM MASUK
+    const extraNama   = [...inventoryData.map(x => x.namaBarang), ...formMasukData.map(x => x.namaBarang)];
+    const extraSatuan = [...inventoryData.map(x => x.satuan),     ...formMasukData.map(x => x.satuan)];
+    const extraDivisi = [...inventoryData.map(x => x.divisi),     ...formMasukData.map(x => x.divisi)];
+
+    listNamaBarang = uniqueSortedList([...(fetchedNama || listNamaBarang), ...extraNama]);
+    listSatuan     = uniqueSortedList([...(fetchedSatuan || listSatuan), ...extraSatuan]);
+    listDivisi     = uniqueSortedList([...(fetchedDivisi || listDivisi), ...extraDivisi]);
+
     saveLocalData();
     renderDateSuggestions();
     buildDynamicColumnFilterBar();
     filterData();
     const now = new Date().toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
-    if (statusEl) statusEl.textContent = `Tersinkron • ${now}`;
-    if (!isInitial) showToast('Data berhasil diperbarui dari Google Sheets', 'success');
+    if (statusEl) statusEl.textContent = `Tersinkron • ${now} (${listNamaBarang.length} item master)`;
+    if (!isInitial) showToast('Data & Master List berhasil diperbarui dari Google Sheets', 'success');
   } catch(err) {
     if (statusEl) statusEl.textContent = 'Gagal Sinkron / Privat';
     if (!isInitial) showToast(err.message || 'Gagal sinkron spreadsheet', 'error');
@@ -1668,55 +1769,218 @@ function updateStats() {
   document.getElementById('totalQtyVal').textContent = formatIndoQty(totalQty);
 }
 
-// ═══ FORM BARANG MASUK ═══
-function updateFbmCodePreview() {
-  const divisi     = document.getElementById('fbm-divisi').value||'KITCHEN';
-  const nama       = document.getElementById('fbm-nama').value.trim();
-  const customSat  = document.getElementById('fbm-custom-satuan').value.trim();
-  const satuan     = customSat||document.getElementById('fbm-satuan').value||'PCS';
-  const nextNum    = (formMasukData.length+1).toString().padStart(4,'0');
-  document.getElementById('fbmNextNumLabel').textContent = `Nomor Urut: #${nextNum}`;
-  document.getElementById('fbmGeneratedCode').textContent = nama ? `(${divisi})${nama}(${satuan})${nextNum}` : `(${divisi})[Nama Barang](${satuan})${nextNum}`;
+// ═══ FORM BARANG MASUK (SUGESTI DARI LIST SHEET + AUTO-ADD MANUAL) ═══
+function isValueInMasterList(listArr, val) {
+  const clean = String(val || '').trim().toLowerCase();
+  if (!clean) return true;
+  return listArr.some(item => String(item).trim().toLowerCase() === clean);
 }
-function onFbmNamaInput(val) {
-  const q=val.trim().toLowerCase();
-  const sug=document.getElementById('fbmNamaSuggestions');
-  if (!q) { sug.classList.add('hidden'); return; }
-  const matches=MASTER_NAMA_BARANG.filter(n=>n.toLowerCase().includes(q)).slice(0,8);
-  if (!matches.length) { sug.classList.add('hidden'); return; }
-  sug.innerHTML=matches.map(m=>`<div class="p-2.5 hover:bg-[var(--content)] cursor-pointer text-xs font-semibold" onclick="selectFbmNama('${escapeHtml(m)}')">${escapeHtml(m)}</div>`).join('');
+
+function updateNewItemBadges() {
+  const namaVal   = document.getElementById('fbm-nama').value.trim();
+  const satuanVal = document.getElementById('fbm-satuan').value.trim();
+  const divisiVal = document.getElementById('fbm-divisi').value.trim();
+
+  document.getElementById('badge-new-nama').classList.toggle('hidden', !namaVal || isValueInMasterList(listNamaBarang, namaVal));
+  document.getElementById('badge-new-satuan').classList.toggle('hidden', !satuanVal || isValueInMasterList(listSatuan, satuanVal));
+  document.getElementById('badge-new-divisi').classList.toggle('hidden', !divisiVal || isValueInMasterList(listDivisi, divisiVal));
+}
+
+function updateFbmCodePreview() {
+  const divisi  = (document.getElementById('fbm-divisi').value.trim() || 'KITCHEN').toUpperCase();
+  const nama    = document.getElementById('fbm-nama').value.trim();
+  const satuan  = (document.getElementById('fbm-satuan').value.trim() || 'PCS').toUpperCase();
+  const nextNum = (formMasukData.length + 1).toString().padStart(4, '0');
+  document.getElementById('fbmNextNumLabel').textContent = `Nomor Urut: #${nextNum}`;
+  document.getElementById('fbmGeneratedCode').textContent = nama
+    ? `(${divisi})${nama}(${satuan})${nextNum}`
+    : `(${divisi})[Nama Barang](${satuan})${nextNum}`;
+  updateNewItemBadges();
+}
+
+function getFbmFieldConfig(field) {
+  if (field === 'nama') {
+    return {
+      inputId: 'fbm-nama',
+      sugId: 'fbmNamaSuggestions',
+      list: listNamaBarang,
+      sheetLabel: 'LIST NAMA BARANG',
+      uppercase: false
+    };
+  }
+  if (field === 'satuan') {
+    return {
+      inputId: 'fbm-satuan',
+      sugId: 'fbmSatuanSuggestions',
+      list: listSatuan,
+      sheetLabel: 'LIST SATUAN',
+      uppercase: true
+    };
+  }
+  return {
+    inputId: 'fbm-divisi',
+    sugId: 'fbmDivisiSuggestions',
+    list: listDivisi,
+    sheetLabel: 'LIST DIVISI',
+    uppercase: true
+  };
+}
+
+function closeAllFbmSuggestions() {
+  ['fbmNamaSuggestions', 'fbmSatuanSuggestions', 'fbmDivisiSuggestions'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  });
+}
+
+function toggleFbmListSuggestions(field) {
+  const cfg = getFbmFieldConfig(field);
+  const sug = document.getElementById(cfg.sugId);
+  const isHidden = sug.classList.contains('hidden');
+  closeAllFbmSuggestions();
+  if (isHidden) {
+    showFbmListSuggestions(field, '');
+  }
+}
+
+function showFbmListSuggestions(field, queryVal) {
+  const cfg = getFbmFieldConfig(field);
+  const sug = document.getElementById(cfg.sugId);
+  const raw = String(queryVal || '').trim();
+  const q = raw.toLowerCase();
+
+  // Tutup dropdown lain agar tidak bertumpuk
+  ['nama', 'satuan', 'divisi'].forEach(f => {
+    if (f !== field) document.getElementById(getFbmFieldConfig(f).sugId).classList.add('hidden');
+  });
+
+  const matches = q
+    ? cfg.list.filter(item => item.toLowerCase().includes(q)).slice(0, 25)
+    : cfg.list.slice(0, 25);
+
+  const exactExists = raw && isValueInMasterList(cfg.list, raw);
+  const formattedNewVal = cfg.uppercase ? raw.toUpperCase() : raw;
+
+  let html = matches.map(m => `
+    <div class="px-3 py-2 hover:bg-[var(--content)] cursor-pointer text-xs font-semibold flex items-center justify-between gap-2"
+         onclick="selectFbmListOption('${field}', '${escapeHtml(m).replace(/'/g, "\\'")}')">
+      <span class="truncate">${highlightText(m, q)}</span>
+      <span class="text-[9px] text-[var(--muted-foreground)] font-mono flex-shrink-0">${cfg.sheetLabel}</span>
+    </div>`).join('');
+
+  if (raw && !exactExists) {
+    html += `
+      <div class="px-3 py-2.5 bg-amber-500/10 hover:bg-amber-500/20 cursor-pointer text-xs font-bold text-[var(--warning)] flex items-center justify-between gap-2"
+           onclick="selectFbmListOption('${field}', '${escapeHtml(formattedNewVal).replace(/'/g, "\\'")}')">
+        <span>+ Gunakan "${escapeHtml(formattedNewVal)}"</span>
+        <span class="text-[9px] uppercase tracking-wider flex-shrink-0">Simpan ke ${cfg.sheetLabel}</span>
+      </div>`;
+  }
+
+  if (!html) {
+    html = `<div class="p-3 text-xs text-center text-[var(--muted-foreground)]">Daftar ${cfg.sheetLabel} kosong. Ketik manual untuk menambah.</div>`;
+  }
+
+  sug.innerHTML = html;
   sug.classList.remove('hidden');
 }
-function selectFbmNama(nama) { document.getElementById('fbm-nama').value=nama; document.getElementById('fbmNamaSuggestions').classList.add('hidden'); updateFbmCodePreview(); }
-function adjustFbmInQty(delta) { const el=document.getElementById('fbm-qty'); el.value=Math.max(0.1,(parseFloat(el.value)||0)+delta); }
+
+function selectFbmListOption(field, value) {
+  const cfg = getFbmFieldConfig(field);
+  const input = document.getElementById(cfg.inputId);
+  input.value = cfg.uppercase ? value.toUpperCase() : value;
+  document.getElementById(cfg.sugId).classList.add('hidden');
+
+  // Jika memilih nama barang yang sudah ada, bantu isi satuan & divisi default dari riwayat terbaru jika belum diisi
+  if (field === 'nama') {
+    const prev = inventoryData.find(it => it.namaBarang.toLowerCase() === value.toLowerCase()) ||
+                 formMasukData.find(it => it.namaBarang.toLowerCase() === value.toLowerCase());
+    if (prev) {
+      if (!document.getElementById('fbm-satuan').value.trim() && prev.satuan) {
+        document.getElementById('fbm-satuan').value = prev.satuan.toUpperCase();
+      }
+      if (prev.divisi) {
+        document.getElementById('fbm-divisi').value = prev.divisi.toUpperCase();
+      }
+    }
+  }
+  updateFbmCodePreview();
+}
+
+function adjustFbmInQty(delta) {
+  const el = document.getElementById('fbm-qty');
+  el.value = Math.max(0.1, (parseFloat(el.value) || 0) + delta);
+}
 
 async function submitFormBarangMasuk() {
-  const tglMasuk  = document.getElementById('fbm-tgl').value.trim()||getTodayDateStr();
-  const namaBarang= document.getElementById('fbm-nama').value.trim();
-  const customSat = document.getElementById('fbm-custom-satuan').value.trim();
-  const satuan    = customSat||document.getElementById('fbm-satuan').value||'PCS';
-  const inQty     = parseFloat(document.getElementById('fbm-qty').value)||0;
-  const divisi    = document.getElementById('fbm-divisi').value||'KITCHEN';
-  if (!namaBarang) { showToast('Masukkan Nama Barang!','error'); return; }
-  if (inQty<=0)   { showToast('Jumlah barang masuk harus > 0','error'); return; }
-  const nextNum    = (formMasukData.length+1).toString().padStart(4,'0');
+  const tglMasuk   = document.getElementById('fbm-tgl').value.trim() || getTodayDateStr();
+  const namaBarang = document.getElementById('fbm-nama').value.trim();
+  const satuan     = document.getElementById('fbm-satuan').value.trim().toUpperCase();
+  const inQty      = parseFloat(document.getElementById('fbm-qty').value) || 0;
+  const divisi     = document.getElementById('fbm-divisi').value.trim().toUpperCase();
+
+  if (!namaBarang) { showToast('Masukkan atau pilih Nama Barang!', 'error'); return; }
+  if (!satuan)     { showToast('Masukkan atau pilih Satuan!', 'error'); return; }
+  if (!divisi)     { showToast('Masukkan atau pilih Divisi!', 'error'); return; }
+  if (inQty <= 0)  { showToast('Jumlah barang masuk harus > 0', 'error'); return; }
+
+  // Cek item baru untuk diperbarui di state lokal list masing-masing
+  const addedListNotes = [];
+  if (!isValueInMasterList(listNamaBarang, namaBarang)) {
+    listNamaBarang = uniqueSortedList([...listNamaBarang, namaBarang]);
+    addedListNotes.push('LIST NAMA BARANG');
+  }
+  if (!isValueInMasterList(listSatuan, satuan)) {
+    listSatuan = uniqueSortedList([...listSatuan, satuan]);
+    addedListNotes.push('LIST SATUAN');
+  }
+  if (!isValueInMasterList(listDivisi, divisi)) {
+    listDivisi = uniqueSortedList([...listDivisi, divisi]);
+    addedListNotes.push('LIST DIVISI');
+  }
+
+  const nextNum    = (formMasukData.length + 1).toString().padStart(4, '0');
   const kodeBarang = `(${divisi})${namaBarang}(${satuan})${nextNum}`;
   const newEntry   = { kodeBarang, tglMasuk, namaBarang, satuan, inQty, divisi };
   formMasukData.unshift(newEntry);
-  const existingInv = inventoryData.find(m=>m.kodeBarang===kodeBarang);
-  if (existingInv) { existingInv.inQty+=inQty; existingInv.stock+=inQty; }
-  else { inventoryData.unshift({ kodeBarang, tglMasuk, namaBarang, satuan, price:0, inQty, outQty:0, divisi, stock:inQty }); }
-  saveLocalData(); renderDateSuggestions(); buildDynamicColumnFilterBar();
-  const cfg=loadConfig();
-  if (cfg.webAppUrl&&cfg.webAppUrl.startsWith('http')) {
-    await sendToAppsScript(cfg.webAppUrl,{ action:'input_fbm', tglMasuk, namaBarang, satuan, inQty, divisi, kodeBarang });
+
+  const existingInv = inventoryData.find(m => m.kodeBarang === kodeBarang);
+  if (existingInv) {
+    existingInv.inQty += inQty;
+    existingInv.stock += inQty;
+  } else {
+    inventoryData.unshift({ kodeBarang, tglMasuk, namaBarang, satuan, price: 0, inQty, outQty: 0, divisi, stock: inQty });
   }
+
+  saveLocalData();
+  renderDateSuggestions();
+  buildDynamicColumnFilterBar();
+
+  const cfg = loadConfig();
+  if (cfg.webAppUrl && cfg.webAppUrl.startsWith('http')) {
+    await sendToAppsScript(cfg.webAppUrl, {
+      action: 'input_fbm',
+      tglMasuk,
+      namaBarang,
+      satuan,
+      inQty,
+      divisi,
+      kodeBarang
+    });
+  } else if (addedListNotes.length) {
+    showToast(`Tersimpan lokal & ditambahkan ke ${addedListNotes.join(', ')} (isi Web App URL di Pengaturan agar sinkron ke Sheets)`, 'warning');
+  }
+
   closeModal('form-masuk');
-  showToast(`Barang masuk dicatat! Kode: ${kodeBarang}`,'success');
-  document.getElementById('fbm-nama').value='';
-  document.getElementById('fbm-qty').value='1';
-  document.getElementById('fbm-custom-satuan').value='';
-  if (activeSheet==='FORM BARANG MASUK'||activeSheet==='INVENTORY') filterData();
+  const extraMsg = addedListNotes.length ? ` • Ditambahkan ke: ${addedListNotes.join(', ')}` : '';
+  showToast(`Barang masuk dicatat! Kode: ${kodeBarang}${extraMsg}`, 'success');
+
+  document.getElementById('fbm-nama').value = '';
+  document.getElementById('fbm-satuan').value = '';
+  document.getElementById('fbm-qty').value = '1';
+  updateNewItemBadges();
+
+  if (activeSheet === 'FORM BARANG MASUK' || activeSheet === 'INVENTORY') filterData();
   else switchSheet('FORM BARANG MASUK');
 }
 
@@ -1832,7 +2096,7 @@ async function sendToAppsScript(url, payload) {
       headers:{'Content-Type':'text/plain;charset=utf-8'},
       body:JSON.stringify(payload)
     });
-    showToast('Terkirim ke Apps Script!','success');
+    showToast('Terkirim ke Google Sheets!','success');
   } catch(e) { showToast('Gagal koneksi Apps Script (tersimpan lokal)','warning'); }
 }
 
@@ -2016,18 +2280,34 @@ function showToast(msg, type='info') {
   t.className=`toast flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm text-white font-semibold ${colors[type]||colors.info}`;
   t.innerHTML=`<span>${icons[type]||'ℹ'}</span> <span>${escapeHtml(msg)}</span>`;
   c.appendChild(t);
-  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .3s ease-out'; setTimeout(()=>t.remove(),300); },3200);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .3s ease-out'; setTimeout(()=>t.remove(),300); },3500);
 }
 function openModal(id) {
   document.getElementById(`modal-${id}`).classList.remove('hidden');
   document.body.style.overflow='hidden';
   if (id==='form-masuk') {
     if (!document.getElementById('fbm-tgl').value) setFbmDate(getTodayDateStr());
-    renderDateSuggestions(); updateFbmCodePreview();
+    if (!document.getElementById('fbm-divisi').value && listDivisi.length) {
+      document.getElementById('fbm-divisi').value = listDivisi.includes('KITCHEN') ? 'KITCHEN' : listDivisi[0];
+    }
+    closeAllFbmSuggestions();
+    renderDateSuggestions();
+    updateFbmCodePreview();
   }
   if (id==='settings') updateSettingsSpreadsheetIdDisplay();
 }
-function closeModal(id) { document.getElementById(`modal-${id}`).classList.add('hidden'); document.body.style.overflow=''; }
+function closeModal(id) {
+  document.getElementById(`modal-${id}`).classList.add('hidden');
+  document.body.style.overflow='';
+  closeAllFbmSuggestions();
+}
+
+// Tutup dropdown sugesti saat klik di luar input terkait
+document.addEventListener('click', e => {
+  if (!e.target.closest('#wrap-fbm-nama') && !e.target.closest('#wrap-fbm-satuan') && !e.target.closest('#wrap-fbm-divisi')) {
+    closeAllFbmSuggestions();
+  }
+});
 
 // ═══ KEYBOARD SHORTCUTS ═══
 document.addEventListener('keydown', e => {
