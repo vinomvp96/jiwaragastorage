@@ -8,38 +8,44 @@
   <script>tailwind.config = { darkMode: "class" };</script>
   <style>
     :root {
-      --background: #f8fafc;
+      --background: #eef2f9;
       --foreground: #0f172a;
-      --card: #ffffff;
-      --card-border: #e2e8f0;
-      --content: #f1f5f9;
-      --border: #cbd5e1;
-      --primary: #0f172a;
+      --card: rgba(255, 255, 255, 0.68);
+      --card-solid: rgba(255, 255, 255, 0.88);
+      --card-border: rgba(255, 255, 255, 0.62);
+      --content: rgba(241, 245, 249, 0.62);
+      --border: rgba(15, 23, 42, 0.1);
+      --primary: #007aff;
       --primary-foreground: #ffffff;
-      --muted-foreground: #64748b;
-      --placeholder: #94a3b8;
-      --link: #2563eb;
-      --success: #16a34a;
-      --warning: #d97706;
-      --error: #dc2626;
+      --muted-foreground: #5c687a;
+      --placeholder: #8e9aaf;
+      --link: #007aff;
+      --success: #28cd41;
+      --warning: #ff9f0a;
+      --error: #ff3b30;
+      --glass-shadow: 0 10px 32px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+      --glass-modal-shadow: 0 24px 60px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
       color-scheme: light;
     }
 
     html.dark {
-      --background: #09090b;
-      --foreground: #fafafa;
-      --card: #141417;
-      --card-border: #27272a;
-      --content: #1f1f23;
-      --border: #3f3f46;
-      --primary: #fafafa;
-      --primary-foreground: #09090b;
+      --background: #07090f;
+      --foreground: #f8fafc;
+      --card: rgba(28, 28, 34, 0.66);
+      --card-solid: rgba(28, 28, 34, 0.88);
+      --card-border: rgba(255, 255, 255, 0.12);
+      --content: rgba(44, 44, 54, 0.56);
+      --border: rgba(255, 255, 255, 0.12);
+      --primary: #0a84ff;
+      --primary-foreground: #ffffff;
       --muted-foreground: #a1a1aa;
       --placeholder: #71717a;
-      --link: #60a5fa;
-      --success: #22c55e;
-      --warning: #f59e0b;
-      --error: #ef4444;
+      --link: #0a84ff;
+      --success: #30d158;
+      --warning: #ffd60a;
+      --error: #ff453a;
+      --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+      --glass-modal-shadow: 0 28px 64px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
       color-scheme: dark;
     }
 
@@ -47,8 +53,56 @@
     html, body {
       background-color: var(--background);
       color: var(--foreground);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, Segoe UI, Roboto, sans-serif;
       overscroll-behavior-y: none;
+      letter-spacing: -0.01em;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      transform: translate3d(0, 0, 0);
+      will-change: transform;
+      background-image:
+        radial-gradient(at 12% 8%, rgba(0, 122, 255, 0.14) 0px, transparent 48%),
+        radial-gradient(at 88% 12%, rgba(88, 86, 214, 0.13) 0px, transparent 46%),
+        radial-gradient(at 78% 88%, rgba(48, 209, 88, 0.1) 0px, transparent 50%),
+        radial-gradient(at 15% 85%, rgba(90, 200, 250, 0.12) 0px, transparent 48%);
+    }
+
+    html.dark body::before {
+      background-image:
+        radial-gradient(at 14% 10%, rgba(10, 132, 255, 0.18) 0px, transparent 50%),
+        radial-gradient(at 86% 14%, rgba(94, 92, 230, 0.16) 0px, transparent 48%),
+        radial-gradient(at 82% 88%, rgba(48, 209, 88, 0.1) 0px, transparent 52%),
+        radial-gradient(at 16% 88%, rgba(50, 173, 230, 0.12) 0px, transparent 50%);
+    }
+
+    .ios-glass {
+      background: var(--card);
+      backdrop-filter: blur(18px) saturate(175%);
+      -webkit-backdrop-filter: blur(18px) saturate(175%);
+      box-shadow: var(--glass-shadow);
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+      contain: layout style;
+    }
+
+    .ios-glass-strong {
+      background: var(--card-solid);
+      backdrop-filter: blur(24px) saturate(185%);
+      -webkit-backdrop-filter: blur(24px) saturate(185%);
+      box-shadow: var(--glass-modal-shadow);
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+    }
+
+    .ios-spring {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease, background-color 0.18s ease;
+      will-change: transform;
     }
 
     .highlight { background: #fef08a; color: #000; border-radius: 2px; padding: 0 2px; font-weight: 600; }
@@ -56,18 +110,19 @@
     input, select, textarea { color: var(--foreground); }
     input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
 
-    .fade-in { animation: fadeIn 0.15s ease-out; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-    @keyframes popIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
-    @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
-    .animate-shake { animation: shake 0.35s ease-in-out; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .animate-spin-fast { animation: spin 0.7s linear infinite; }
+    .fade-in { animation: fadeIn 0.18s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform, opacity; }
+    @keyframes fadeIn { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+    @keyframes slideUp { from { opacity: 0.4; transform: translate3d(0, 100%, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+    @keyframes popIn { from { opacity: 0; transform: translate3d(0, 8px, 0) scale3d(0.96, 0.96, 1); } to { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); } }
+    @keyframes shake { 0%, 100% { transform: translate3d(0, 0, 0); } 20%, 60% { transform: translate3d(-8px, 0, 0); } 40%, 80% { transform: translate3d(8px, 0, 0); } }
+    .animate-shake { animation: shake 0.32s cubic-bezier(0.36, 0.07, 0.19, 0.97); will-change: transform; }
+    @keyframes spin { to { transform: rotate3d(0, 0, 1, 360deg); } }
+    .animate-spin-fast { animation: spin 0.65s linear infinite; will-change: transform; }
 
+    .responsive-modal-box { will-change: transform, opacity; backface-visibility: hidden; }
     @media (max-width: 639px) {
       .responsive-modal-box {
-        animation: slideUp 0.22s ease-out;
+        animation: slideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
         border-bottom-left-radius: 0 !important;
         border-bottom-right-radius: 0 !important;
         max-height: 92vh !important;
@@ -77,7 +132,7 @@
     }
     @media (min-width: 640px) {
       .responsive-modal-box {
-        animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        animation: popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
         max-height: 88vh !important;
         margin: auto !important;
       }
@@ -128,7 +183,7 @@
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0 flex flex-col h-screen overflow-hidden safe-top">
 
   <!-- ═══ HEADER ═══ -->
-  <header class="sticky top-0 z-30 bg-[var(--background)] border-b border-[var(--border)] shadow-xs flex-shrink-0">
+  <header class="sticky top-0 z-30 ios-glass border-b border-[var(--card-border)] flex-shrink-0">
     <div class="px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 max-w-7xl mx-auto w-full">
       
       <div class="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -148,7 +203,7 @@
         </div>
       </div>
 
-      <div class="hidden md:flex items-center gap-1 bg-[var(--card)] p-1 rounded-xl border border-[var(--border)] shadow-xs">
+      <div class="hidden md:flex items-center gap-1 bg-[var(--content)] backdrop-blur-md p-1 rounded-2xl border border-[var(--card-border)]">
         <button onclick="switchSheet('INVENTORY')" id="dtab-INVENTORY" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">
           📦 INVENTORY
         </button>
@@ -247,8 +302,8 @@
         <svg class="absolute left-3.5 w-4 h-4 text-[var(--muted-foreground)] pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
         </svg>
-        <input id="searchInput" type="text" placeholder="Ketik pencarian nama, kode, atau divisi... (Ctrl+K)"
-          class="w-full pl-10 pr-9 py-2 text-xs sm:text-sm rounded-xl border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] placeholder:text-[var(--placeholder)]"
+        <input id="searchInput" type="text" placeholder="Cari nama, kode, atau divisi... (Ctrl+K)"
+          class="w-full pl-10 pr-9 py-2 text-xs sm:text-sm rounded-2xl border border-[var(--card-border)] bg-[var(--content)] backdrop-blur-md text-[var(--foreground)] placeholder:text-[var(--placeholder)] ios-spring"
           oninput="filterData()" />
         <button id="clearBtn" onclick="clearSearch()" class="absolute right-2.5 w-6 h-6 rounded-lg bg-[var(--border)] text-[var(--muted-foreground)] flex items-center justify-center text-xs hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] cursor-pointer hidden">&times;</button>
       </div>
@@ -256,7 +311,7 @@
 
     <!-- Data Validation Column Filters Panel -->
     <div id="filterPanelWrapper" class="px-3 sm:px-4 pb-2.5 max-w-7xl mx-auto w-full">
-      <div class="p-3 rounded-2xl border border-[var(--card-border)] bg-[var(--card)] shadow-xs">
+      <div class="p-3 rounded-3xl border border-[var(--card-border)] ios-glass">
         <div class="flex items-center justify-between mb-2">
           <div class="flex items-center gap-2">
             <span class="text-xs font-bold text-[var(--foreground)] flex items-center gap-1.5">
@@ -273,7 +328,7 @@
     </div>
 
     <!-- Stats & KPI Bar -->
-    <div class="px-3 sm:px-4 py-1.5 sm:py-2 border-t border-[var(--card-border)] bg-[var(--card)] text-xs">
+    <div class="px-3 sm:px-4 py-1.5 sm:py-2 border-t border-[var(--card-border)] bg-[var(--content)]/60 text-xs">
       <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 sm:gap-3 overflow-x-auto scrollbar-hide whitespace-nowrap">
           <span class="text-[var(--muted-foreground)]"><strong id="resultCount" class="text-[var(--foreground)] text-xs sm:text-sm">0</strong> baris</span>
@@ -308,25 +363,25 @@
     </div>
   </main>
 
-  <!-- ═══ MOBILE BOTTOM NAV ═══ -->
-  <div class="fixed bottom-0 left-0 right-0 z-40 bg-[var(--background)] border-t border-[var(--border)] safe-bottom md:hidden shadow-lg">
-    <div class="flex items-center justify-around px-2 py-1 max-w-md mx-auto">
-      <button onclick="switchSheet('INVENTORY')" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl cursor-pointer hover:bg-[var(--card)] transition-colors active:scale-95">
-        <span class="text-lg">📦</span>
+  <!-- ═══ MOBILE BOTTOM NAV (iOS FLOATING GLASS DOCK) ═══ -->
+  <div class="fixed bottom-2.5 left-3 right-3 z-40 ios-glass-strong border border-[var(--card-border)] rounded-[28px] md:hidden safe-bottom" style="padding-bottom: max(env(safe-area-inset-bottom, 0px), 6px);">
+    <div class="flex items-center justify-around px-2 py-1.5 max-w-md mx-auto">
+      <button onclick="switchSheet('INVENTORY')" class="flex flex-col items-center gap-0.5 px-3 py-1 rounded-2xl cursor-pointer hover:bg-[var(--content)] ios-spring active:scale-90">
+        <span class="text-lg leading-none">📦</span>
         <span class="text-[10px] text-[var(--muted-foreground)] font-semibold">Stok</span>
       </button>
-      <button onclick="switchSheet('SUMMARY SR')" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl cursor-pointer hover:bg-[var(--card)] transition-colors active:scale-95">
-        <span class="text-lg">📊</span>
+      <button onclick="switchSheet('SUMMARY SR')" class="flex flex-col items-center gap-0.5 px-3 py-1 rounded-2xl cursor-pointer hover:bg-[var(--content)] ios-spring active:scale-90">
+        <span class="text-lg leading-none">📊</span>
         <span class="text-[10px] text-[var(--muted-foreground)] font-semibold">Summary</span>
       </button>
-      <button onclick="triggerQuickAction()" id="bigCenterBtn" class="flex items-center justify-center w-12 h-12 -mt-4 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] shadow-xl cursor-pointer hover:opacity-95 transition-all active:scale-95 border-2 border-[var(--background)]">
+      <button onclick="triggerQuickAction()" id="bigCenterBtn" class="flex items-center justify-center w-12 h-12 -mt-5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] shadow-lg cursor-pointer hover:opacity-95 ios-spring active:scale-90 ring-4 ring-[var(--background)]/70">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
       </button>
-      <button onclick="openModal('form-masuk')" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl cursor-pointer hover:bg-[var(--card)] transition-colors active:scale-95">
-        <span class="text-lg">📥</span>
+      <button onclick="openModal('form-masuk')" class="flex flex-col items-center gap-0.5 px-3 py-1 rounded-2xl cursor-pointer hover:bg-[var(--content)] ios-spring active:scale-90">
+        <span class="text-lg leading-none">📥</span>
         <span class="text-[10px] text-[var(--muted-foreground)] font-semibold">Masuk</span>
       </button>
-      <button onclick="selectMode()" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl cursor-pointer hover:bg-[var(--card)] transition-colors active:scale-95">
+      <button onclick="selectMode()" class="flex flex-col items-center gap-0.5 px-3 py-1 rounded-2xl cursor-pointer hover:bg-[var(--content)] ios-spring active:scale-90">
         <svg class="w-5 h-5 text-[var(--muted-foreground)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
         <span class="text-[10px] text-[var(--muted-foreground)] font-semibold">Pilih</span>
       </button>
@@ -351,8 +406,8 @@
 
   <!-- ═══ MODAL 1: FORM BARANG MASUK (MENDUKUNG INPUT BANYAK SEKALIGUS) ═══ -->
   <div id="modal-form-masuk" class="fixed inset-0 z-50 hidden flex items-center justify-center p-0 sm:p-4 overflow-y-auto">
-    <div class="modal-backdrop fixed inset-0 bg-black/60" onclick="closeModal('form-masuk')"></div>
-    <div class="responsive-modal-box relative w-full max-w-2xl bg-[var(--background)] rounded-t-3xl sm:rounded-2xl shadow-2xl border border-[var(--border)] overflow-hidden z-10 flex flex-col">
+    <div class="modal-backdrop fixed inset-0 bg-black/40 backdrop-blur-sm" onclick="closeModal('form-masuk')"></div>
+    <div class="responsive-modal-box relative w-full max-w-2xl ios-glass-strong rounded-t-[32px] sm:rounded-[28px] border border-[var(--card-border)] overflow-hidden z-10 flex flex-col">
       <div class="w-12 h-1 rounded-full bg-[var(--border)] mx-auto mt-2.5 sm:hidden"></div>
       
       <div class="flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 border-b border-[var(--border)] bg-[var(--card)] flex-shrink-0">
@@ -507,8 +562,8 @@
 
   <!-- ═══ MODAL 2: INPUT KE SR (MENDUKUNG INPUT BANYAK SEKALIGUS) ═══ -->
   <div id="modal-input-sr" class="fixed inset-0 z-50 hidden flex items-center justify-center p-0 sm:p-4 overflow-y-auto">
-    <div class="modal-backdrop fixed inset-0 bg-black/60" onclick="closeModal('input-sr')"></div>
-    <div class="responsive-modal-box relative w-full max-w-2xl bg-[var(--background)] rounded-t-3xl sm:rounded-2xl shadow-2xl border border-[var(--border)] overflow-hidden z-10 flex flex-col">
+    <div class="modal-backdrop fixed inset-0 bg-black/40 backdrop-blur-sm" onclick="closeModal('input-sr')"></div>
+    <div class="responsive-modal-box relative w-full max-w-2xl ios-glass-strong rounded-t-[32px] sm:rounded-[28px] border border-[var(--card-border)] overflow-hidden z-10 flex flex-col">
       <div class="w-12 h-1 rounded-full bg-[var(--border)] mx-auto mt-2.5 sm:hidden"></div>
 
       <div class="flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 border-b border-[var(--border)] bg-[var(--card)] flex-shrink-0">
@@ -626,8 +681,8 @@
 
   <!-- ═══ MODAL 3: PIN ADMIN ═══ -->
   <div id="modal-pin" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
-    <div class="modal-backdrop fixed inset-0 bg-black/75" onclick="closePinModal()"></div>
-    <div class="responsive-modal-box relative w-full max-w-xs bg-[var(--background)] rounded-3xl shadow-2xl border border-[var(--border)] overflow-hidden z-10 flex flex-col">
+    <div class="modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-md" onclick="closePinModal()"></div>
+    <div class="responsive-modal-box relative w-full max-w-xs ios-glass-strong rounded-[32px] border border-[var(--card-border)] overflow-hidden z-10 flex flex-col">
       <div class="flex items-center justify-between px-6 pt-5 pb-2">
         <div class="flex items-center gap-2">
           <span class="text-xl">🔐</span>
@@ -649,27 +704,27 @@
         <p id="pinStatusText" class="text-xs text-[var(--muted-foreground)]">Masukkan 4 Digit PIN (Default: 1234)</p>
       </div>
 
-      <div class="grid grid-cols-3 gap-2.5 px-6 pb-6">
-        <button type="button" onclick="pressPinKey('1')" class="h-12 rounded-2xl bg-[var(--card)] border border-[var(--card-border)] text-base font-bold active:scale-95 transition-transform">1</button>
-        <button type="button" onclick="pressPinKey('2')" class="h-12 rounded-2xl bg-[var(--card)] border border-[var(--card-border)] text-base font-bold active:scale-95 transition-transform">2</button>
-        <button type="button" onclick="pressPinKey('3')" class="h-12 rounded-2xl bg-[var(--card)] border border-[var(--card-border)] text-base font-bold active:scale-95 transition-transform">3</button>
-        <button type="button" onclick="pressPinKey('4')" class="h-12 rounded-2xl bg-[var(--card)] border border-[var(--card-border)] text-base font-bold active:scale-95 transition-transform">4</button>
-        <button type="button" onclick="pressPinKey('5')" class="h-12 rounded-2xl bg-[var(--card)] border border-[var(--card-border)] text-base font-bold active:scale-95 transition-transform">5</button>
-        <button type="button" onclick="pressPinKey('6')" class="h-12 rounded-2xl bg-[var(--card)] border border-[var(--card-border)] text-base font-bold active:scale-95 transition-transform">6</button>
-        <button type="button" onclick="pressPinKey('7')" class="h-12 rounded-2xl bg-[var(--card)] border border-[var(--card-border)] text-base font-bold active:scale-95 transition-transform">7</button>
-        <button type="button" onclick="pressPinKey('8')" class="h-12 rounded-2xl bg-[var(--card)] border border-[var(--card-border)] text-base font-bold active:scale-95 transition-transform">8</button>
-        <button type="button" onclick="pressPinKey('9')" class="h-12 rounded-2xl bg-[var(--card)] border border-[var(--card-border)] text-base font-bold active:scale-95 transition-transform">9</button>
-        <button type="button" onclick="clearPinInput()" class="h-12 rounded-2xl bg-[var(--content)] text-xs font-bold active:scale-95 text-[var(--muted-foreground)]">C</button>
-        <button type="button" onclick="pressPinKey('0')" class="h-12 rounded-2xl bg-[var(--card)] border border-[var(--card-border)] text-base font-bold active:scale-95 transition-transform">0</button>
-        <button type="button" onclick="backspacePinKey()" class="h-12 rounded-2xl bg-[var(--content)] text-sm font-bold active:scale-95 text-[var(--muted-foreground)]">⌫</button>
+      <div class="grid grid-cols-3 gap-3 px-7 pb-6 place-items-center">
+        <button type="button" onclick="pressPinKey('1')" class="w-14 h-14 rounded-full ios-glass border border-[var(--card-border)] text-lg font-semibold active:scale-90 ios-spring cursor-pointer">1</button>
+        <button type="button" onclick="pressPinKey('2')" class="w-14 h-14 rounded-full ios-glass border border-[var(--card-border)] text-lg font-semibold active:scale-90 ios-spring cursor-pointer">2</button>
+        <button type="button" onclick="pressPinKey('3')" class="w-14 h-14 rounded-full ios-glass border border-[var(--card-border)] text-lg font-semibold active:scale-90 ios-spring cursor-pointer">3</button>
+        <button type="button" onclick="pressPinKey('4')" class="w-14 h-14 rounded-full ios-glass border border-[var(--card-border)] text-lg font-semibold active:scale-90 ios-spring cursor-pointer">4</button>
+        <button type="button" onclick="pressPinKey('5')" class="w-14 h-14 rounded-full ios-glass border border-[var(--card-border)] text-lg font-semibold active:scale-90 ios-spring cursor-pointer">5</button>
+        <button type="button" onclick="pressPinKey('6')" class="w-14 h-14 rounded-full ios-glass border border-[var(--card-border)] text-lg font-semibold active:scale-90 ios-spring cursor-pointer">6</button>
+        <button type="button" onclick="pressPinKey('7')" class="w-14 h-14 rounded-full ios-glass border border-[var(--card-border)] text-lg font-semibold active:scale-90 ios-spring cursor-pointer">7</button>
+        <button type="button" onclick="pressPinKey('8')" class="w-14 h-14 rounded-full ios-glass border border-[var(--card-border)] text-lg font-semibold active:scale-90 ios-spring cursor-pointer">8</button>
+        <button type="button" onclick="pressPinKey('9')" class="w-14 h-14 rounded-full ios-glass border border-[var(--card-border)] text-lg font-semibold active:scale-90 ios-spring cursor-pointer">9</button>
+        <button type="button" onclick="clearPinInput()" class="w-14 h-14 rounded-full bg-[var(--content)] text-xs font-bold active:scale-90 ios-spring text-[var(--muted-foreground)] cursor-pointer">C</button>
+        <button type="button" onclick="pressPinKey('0')" class="w-14 h-14 rounded-full ios-glass border border-[var(--card-border)] text-lg font-semibold active:scale-90 ios-spring cursor-pointer">0</button>
+        <button type="button" onclick="backspacePinKey()" class="w-14 h-14 rounded-full bg-[var(--content)] text-base font-bold active:scale-90 ios-spring text-[var(--muted-foreground)] cursor-pointer">⌫</button>
       </div>
     </div>
   </div>
 
   <!-- ═══ MODAL 5: SETTINGS ═══ -->
   <div id="modal-settings" class="fixed inset-0 z-50 hidden flex items-center justify-center p-0 sm:p-4 overflow-y-auto">
-    <div class="modal-backdrop fixed inset-0 bg-black/60" onclick="closeModal('settings')"></div>
-    <div class="responsive-modal-box relative w-full max-w-2xl bg-[var(--background)] rounded-t-3xl sm:rounded-2xl shadow-2xl border border-[var(--border)] overflow-hidden z-10 flex flex-col">
+    <div class="modal-backdrop fixed inset-0 bg-black/40 backdrop-blur-sm" onclick="closeModal('settings')"></div>
+    <div class="responsive-modal-box relative w-full max-w-2xl ios-glass-strong rounded-t-[32px] sm:rounded-[28px] border border-[var(--card-border)] overflow-hidden z-10 flex flex-col">
       <div class="w-12 h-1 rounded-full bg-[var(--border)] mx-auto mt-2.5 sm:hidden"></div>
 
       <div class="flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 border-b border-[var(--border)] bg-[var(--card)]">
@@ -811,8 +866,8 @@
 
   <!-- ═══ MODAL 6: DETAIL ═══ -->
   <div id="modal-detail" class="fixed inset-0 z-50 hidden flex items-center justify-center p-0 sm:p-4">
-    <div class="modal-backdrop fixed inset-0 bg-black/60" onclick="closeModal('detail')"></div>
-    <div class="responsive-modal-box relative w-full max-w-md bg-[var(--background)] rounded-t-3xl sm:rounded-2xl shadow-2xl border border-[var(--border)] overflow-hidden z-10 flex flex-col">
+    <div class="modal-backdrop fixed inset-0 bg-black/40 backdrop-blur-sm" onclick="closeModal('detail')"></div>
+    <div class="responsive-modal-box relative w-full max-w-md ios-glass-strong rounded-t-[32px] sm:rounded-[28px] border border-[var(--card-border)] overflow-hidden z-10 flex flex-col">
       <div class="w-12 h-1 rounded-full bg-[var(--border)] mx-auto mt-2.5 sm:hidden"></div>
       <div id="detailContent" class="p-5 sm:p-6 safe-bottom"></div>
     </div>
@@ -820,8 +875,8 @@
 
   <!-- ═══ MODAL 7: IN-PAGE CONFIRM ═══ -->
   <div id="modal-confirm" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4">
-    <div class="modal-backdrop fixed inset-0 bg-black/60" onclick="closeConfirmModal()"></div>
-    <div class="responsive-modal-box relative w-full max-w-sm bg-[var(--background)] rounded-2xl shadow-2xl border border-[var(--border)] overflow-hidden z-10 p-5 space-y-4">
+    <div class="modal-backdrop fixed inset-0 bg-black/40 backdrop-blur-sm" onclick="closeConfirmModal()"></div>
+    <div class="responsive-modal-box relative w-full max-w-sm ios-glass-strong rounded-[28px] border border-[var(--card-border)] overflow-hidden z-10 p-5 space-y-4">
       <div class="space-y-1">
         <h3 id="confirmModalTitle" class="text-sm font-extrabold text-[var(--foreground)]">Konfirmasi</h3>
         <p id="confirmModalMessage" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
@@ -1743,7 +1798,7 @@ function renderTableView(container, q) {
 
   container.innerHTML = `
     ${prefixHtml}
-    <div class="rounded-2xl border border-[var(--card-border)] bg-[var(--card)] shadow-xs overflow-hidden">
+    <div class="rounded-3xl border border-[var(--card-border)] ios-glass overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse table-dense">
           <thead class="bg-[var(--content)] border-b border-[var(--border)] text-[var(--muted-foreground)] sticky top-0 z-10">${theadHtml}</thead>
@@ -1760,7 +1815,7 @@ function renderCardGridView(container, q) {
     const sel=selectedIndices.has(idx);
     if (activeSheet==='TOTAL STOK') {
       const hasStock=item.stock>0;
-      return `<div class="fade-in rounded-2xl border border-[var(--card-border)] bg-[var(--card)] p-3.5 sm:p-4 shadow-xs transition-all flex flex-col justify-between">
+      return `<div class="fade-in rounded-3xl border border-[var(--card-border)] ios-glass p-3.5 sm:p-4 ios-spring flex flex-col justify-between">
         <div>
           <div class="flex items-start justify-between gap-2 mb-1.5 sm:mb-2">
             <div class="flex items-center gap-1.5 flex-wrap">
@@ -1797,7 +1852,7 @@ function renderCardGridView(container, q) {
         </div>
       </div>`;
     } else if (activeSheet==='FORM BARANG MASUK') {
-      return `<div class="fade-in rounded-2xl border border-[var(--card-border)] bg-[var(--card)] p-3.5 sm:p-4 shadow-xs transition-all flex flex-col justify-between">
+      return `<div class="fade-in rounded-3xl border border-[var(--card-border)] ios-glass p-3.5 sm:p-4 ios-spring flex flex-col justify-between">
         <div>
           <div class="flex items-center justify-between gap-2 mb-1.5">
             <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase" style="background:${col.bg};color:${col.text}">${escapeHtml(item.divisi||'UMUM')}</span>
@@ -2486,28 +2541,31 @@ function animateMinimizeToTopStatus(startRect, labelText) {
   const fromY = startRect ? (startRect.top + startRect.height / 2) : (window.innerHeight * 0.7);
   const toX = endRect.left + Math.min(endRect.width / 2, 60);
   const toY = endRect.top + endRect.height / 2;
+  const dx = toX - fromX;
+  const dy = toY - fromY;
 
   const flyer = document.createElement('div');
   flyer.className = 'bg-sync-fly flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--link)] text-white text-xs font-bold shadow-2xl';
   flyer.innerHTML = `<svg class="w-3.5 h-3.5 animate-spin-fast" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${escapeHtml(labelText)}</span>`;
   flyer.style.left = `${fromX}px`;
   flyer.style.top = `${fromY}px`;
-  flyer.style.transform = 'translate(-50%, -50%) scale(1)';
+  flyer.style.marginLeft = '-75px';
+  flyer.style.marginTop = '-16px';
+  flyer.style.transform = 'translate3d(0, 0, 0) scale3d(1, 1, 1)';
   document.body.appendChild(flyer);
 
-  const dx = toX - fromX;
-  const dy = toY - fromY;
-
-  if (flyer.animate) {
-    const anim = flyer.animate([
-      { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
-      { transform: `translate(calc(-50% + ${dx * 0.55}px), calc(-50% + ${dy * 0.55}px)) scale(0.82)`, opacity: 0.95, offset: 0.6 },
-      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.55)`, opacity: 0.15 }
-    ], { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
-    anim.onfinish = () => flyer.remove();
-  } else {
-    setTimeout(() => flyer.remove(), 480);
-  }
+  requestAnimationFrame(() => {
+    if (flyer.animate) {
+      const anim = flyer.animate([
+        { transform: 'translate3d(0, 0, 0) scale3d(1, 1, 1)', opacity: 1 },
+        { transform: `translate3d(${dx * 0.58}px, ${dy * 0.58}px, 0) scale3d(0.82, 0.82, 1)`, opacity: 0.96, offset: 0.58 },
+        { transform: `translate3d(${dx}px, ${dy}px, 0) scale3d(0.55, 0.55, 1)`, opacity: 0.1 }
+      ], { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+      anim.onfinish = () => flyer.remove();
+    } else {
+      setTimeout(() => flyer.remove(), 420);
+    }
+  });
 }
 
 function updateBgSyncPillUI(state, text) {
@@ -2797,7 +2855,7 @@ function showToast(msg, type='info') {
   const colors={success:'bg-[var(--success)]',error:'bg-[var(--error)]',warning:'bg-[var(--warning)]',info:'bg-[var(--primary)]'};
   const icons ={success:'✓',error:'✕',warning:'⚠️',info:'ℹ'};
   const t=document.createElement('div');
-  t.className=`toast flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm text-white font-semibold ${colors[type]||colors.info}`;
+  t.className=`toast flex items-center gap-2 px-4 py-2 rounded-full shadow-2xl backdrop-blur-xl border border-white/25 text-xs sm:text-sm text-white font-semibold ${colors[type]||colors.info}`;
   t.innerHTML=`<span>${icons[type]||'ℹ'}</span> <span>${escapeHtml(msg)}</span>`;
   c.appendChild(t);
   setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .3s ease-out'; setTimeout(()=>t.remove(),300); },3500);
