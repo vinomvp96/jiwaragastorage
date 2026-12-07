@@ -87,6 +87,16 @@
     .scrollbar-hide::-webkit-scrollbar { display: none; }
     .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
     .toast { animation: fadeIn 0.25s ease-out; }
+    @keyframes minimizePop {
+      0% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0.2; transform: scale(0.55); }
+    }
+    .bg-sync-fly {
+      position: fixed;
+      z-index: 80;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
 
     .safe-top { padding-top: max(env(safe-area-inset-top, 0px), 0px); }
     .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom, 0px), 12px); }
@@ -126,9 +136,13 @@
           SR
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1.5 flex-wrap">
             <h1 class="text-xs sm:text-base font-extrabold tracking-tight leading-none truncate">INVENTORY</h1>
             <span id="headerSrBadge" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-[var(--link)] text-white shadow-xs flex-shrink-0">INVENTORY</span>
+            <span id="bgSyncPill" class="hidden items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--link)] text-white shadow-xs flex-shrink-0 transition-all">
+              <svg id="bgSyncSpinner" class="w-3 h-3 animate-spin-fast" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <span id="bgSyncPillText">Menyimpan...</span>
+            </span>
           </div>
           <p id="syncStatusText" class="text-[10px] sm:text-[11px] text-[var(--muted-foreground)] leading-tight mt-0.5 truncate">Menghubungkan spreadsheet...</p>
         </div>
@@ -862,10 +876,15 @@ let currentDisplayItems = [];
 let selectedIndices  = new Set();
 let inSelectMode     = false;
 
-// Antrian Batch Input
+// Antrian Batch Input & Background Sync Queue
 let fbmBatchQueue    = [];
 let srBatchQueue     = [];
-let isSubmittingBatch = false;
+let bgSyncQueue      = [];
+let bgSyncTotal      = 0;
+let bgSyncDone       = 0;
+let bgSyncSuccess    = 0;
+let bgSyncRunning    = false;
+let bgSyncHideTimer  = null;
 
 let columnFilters = {
   divisi: '', namaBarang: '', kodeBarang: '',
@@ -2020,7 +2039,7 @@ function clearFbmQueue() {
 
 function updateFbmSaveButtonLabel() {
   const btn = document.getElementById('saveFbmBtn');
-  if (!btn || isSubmittingBatch) return;
+  if (!btn) return;
   const hasCurrent = Boolean(document.getElementById('fbm-nama').value.trim());
   const totalCount = fbmBatchQueue.length + (hasCurrent ? 1 : 0);
   if (totalCount > 1) {
@@ -2071,8 +2090,7 @@ function renderFbmBatchQueue() {
   updateFbmSaveButtonLabel();
 }
 
-async function submitFormBarangMasuk() {
-  if (isSubmittingBatch) return;
+function submitFormBarangMasuk() {
   const current = readCurrentFbmFormValues();
   const itemsToSave = [...fbmBatchQueue];
 
@@ -2141,36 +2159,8 @@ async function submitFormBarangMasuk() {
   renderDateSuggestions();
   buildDynamicColumnFilterBar();
 
-  const cfg = loadConfig();
-  const btn = document.getElementById('saveFbmBtn');
-  if (cfg.webAppUrl && cfg.webAppUrl.startsWith('http')) {
-    isSubmittingBatch = true;
-    btn.disabled = true;
-    let syncedCount = 0;
-    for (let i = 0; i < createdRecords.length; i++) {
-      btn.innerHTML = `<span>⏳ Menyimpan ${i + 1}/${createdRecords.length}...</span>`;
-      const rec = createdRecords[i];
-      const ok = await sendToAppsScript(cfg.webAppUrl, {
-        action: 'input_fbm',
-        tglMasuk: rec.tglMasuk,
-        namaBarang: rec.namaBarang,
-        satuan: rec.satuan,
-        inQty: rec.inQty,
-        divisi: rec.divisi,
-        kodeBarang: rec.kodeBarang
-      }, true);
-      if (ok) syncedCount++;
-    }
-    isSubmittingBatch = false;
-    btn.disabled = false;
-    if (syncedCount === createdRecords.length) {
-      showToast(`${syncedCount} barang masuk terkirim ke Google Sheets!`, 'success');
-    } else {
-      showToast(`${syncedCount}/${createdRecords.length} terkirim ke Sheets (sisanya tersimpan lokal)`, 'warning');
-    }
-  } else if (addedListNotes.size) {
-    showToast(`Tersimpan lokal & ditambahkan ke ${[...addedListNotes].join(', ')} (isi Web App URL di Pengaturan agar sinkron ke Sheets)`, 'warning');
-  }
+  const btnEl = document.getElementById('saveFbmBtn');
+  const startRect = btnEl ? btnEl.getBoundingClientRect() : null;
 
   fbmBatchQueue = [];
   renderFbmBatchQueue();
@@ -2181,15 +2171,28 @@ async function submitFormBarangMasuk() {
   updateFbmSaveButtonLabel();
   closeModal('form-masuk');
 
-  const extraMsg = addedListNotes.size ? ` • Baru: ${[...addedListNotes].join(', ')}` : '';
-  if (createdRecords.length === 1) {
-    showToast(`Barang masuk dicatat! Kode: ${createdRecords[0].kodeBarang}${extraMsg}`, 'success');
-  } else {
-    showToast(`${createdRecords.length} barang masuk berhasil dicatat!${extraMsg}`, 'success');
-  }
-
   if (activeSheet === 'FORM BARANG MASUK' || activeSheet === 'INVENTORY') filterData();
   else switchSheet('FORM BARANG MASUK');
+
+  const cfg = loadConfig();
+  if (cfg.webAppUrl && cfg.webAppUrl.startsWith('http')) {
+    const payloads = createdRecords.map(rec => ({
+      url: cfg.webAppUrl,
+      payload: {
+        action: 'input_fbm',
+        tglMasuk: rec.tglMasuk,
+        namaBarang: rec.namaBarang,
+        satuan: rec.satuan,
+        inQty: rec.inQty,
+        divisi: rec.divisi,
+        kodeBarang: rec.kodeBarang
+      }
+    }));
+    enqueueBackgroundSync(payloads, startRect, `${createdRecords.length} barang masuk`);
+  } else {
+    const extraMsg = addedListNotes.size ? ` • Baru: ${[...addedListNotes].join(', ')}` : '';
+    showToast(`${createdRecords.length} barang masuk tersimpan lokal${extraMsg}`, addedListNotes.size ? 'warning' : 'success');
+  }
 }
 
 // ═══ INPUT SR (BATCH + SINGLE) ═══
@@ -2342,7 +2345,7 @@ function updateSrQueueTotalsOnly() {
 
 function updateSrSaveButtonLabel() {
   const btn = document.getElementById('saveSrBtn');
-  if (!btn || isSubmittingBatch) return;
+  if (!btn) return;
   const hasCurrent = Boolean(document.getElementById('in-kode-barang').value.trim());
   const totalCount = srBatchQueue.length + (hasCurrent ? 1 : 0);
   if (totalCount > 1) {
@@ -2395,8 +2398,7 @@ function renderSrBatchQueue() {
   updateSrSaveButtonLabel();
 }
 
-async function submitSrInput() {
-  if (isSubmittingBatch) return;
+function submitSrInput() {
   const current = readCurrentSrFormValues();
   const itemsToSave = [...srBatchQueue];
 
@@ -2446,31 +2448,8 @@ async function submitSrInput() {
   saveLocalData();
   buildDynamicColumnFilterBar();
 
-  const cfg = loadConfig();
-  const btn = document.getElementById('saveSrBtn');
-  if (cfg.webAppUrl && cfg.webAppUrl.startsWith('http')) {
-    isSubmittingBatch = true;
-    btn.disabled = true;
-    let syncedCount = 0;
-    for (let i = 0; i < createdRecords.length; i++) {
-      btn.innerHTML = `<span>⏳ Menyimpan ${i + 1}/${createdRecords.length}...</span>`;
-      const rec = createdRecords[i];
-      const ok = await sendToAppsScript(cfg.webAppUrl, {
-        action: 'input_sr',
-        sheetName: rec.tglSr,
-        kodeBarang: rec.kodeBarang,
-        out: rec.out
-      }, true);
-      if (ok) syncedCount++;
-    }
-    isSubmittingBatch = false;
-    btn.disabled = false;
-    if (syncedCount === createdRecords.length) {
-      showToast(`${syncedCount} pengeluaran SR terkirim ke Google Sheets!`, 'success');
-    } else {
-      showToast(`${syncedCount}/${createdRecords.length} terkirim ke Sheets (sisanya tersimpan lokal)`, 'warning');
-    }
-  }
+  const btnEl = document.getElementById('saveSrBtn');
+  const startRect = btnEl ? btnEl.getBoundingClientRect() : null;
 
   const lastTargetSr = createdRecords[createdRecords.length - 1].tglSr;
   srBatchQueue = [];
@@ -2478,14 +2457,131 @@ async function submitSrInput() {
   renderSrBatchQueue();
   closeModal('input-sr');
 
-  if (createdRecords.length === 1) {
-    showToast(`Berhasil dicatat ke ${lastTargetSr}!`, 'success');
-  } else {
-    showToast(`${createdRecords.length} pengeluaran barang berhasil dicatat!`, 'success');
-  }
-
   if (activeSheet !== lastTargetSr) switchSheet(lastTargetSr);
   else filterData();
+
+  const cfg = loadConfig();
+  if (cfg.webAppUrl && cfg.webAppUrl.startsWith('http')) {
+    const payloads = createdRecords.map(rec => ({
+      url: cfg.webAppUrl,
+      payload: {
+        action: 'input_sr',
+        sheetName: rec.tglSr,
+        kodeBarang: rec.kodeBarang,
+        out: rec.out
+      }
+    }));
+    enqueueBackgroundSync(payloads, startRect, `${createdRecords.length} pengeluaran SR`);
+  } else {
+    showToast(`${createdRecords.length} pengeluaran barang tersimpan lokal (${lastTargetSr})`, 'success');
+  }
+}
+
+// ═══ MINIMIZE ANIMATION & BACKGROUND SYNC QUEUE ═══
+function animateMinimizeToTopStatus(startRect, labelText) {
+  const targetEl = document.getElementById('bgSyncPill') || document.getElementById('syncStatusText');
+  if (!targetEl) return;
+  const endRect = targetEl.getBoundingClientRect();
+  const fromX = startRect ? (startRect.left + startRect.width / 2) : (window.innerWidth / 2);
+  const fromY = startRect ? (startRect.top + startRect.height / 2) : (window.innerHeight * 0.7);
+  const toX = endRect.left + Math.min(endRect.width / 2, 60);
+  const toY = endRect.top + endRect.height / 2;
+
+  const flyer = document.createElement('div');
+  flyer.className = 'bg-sync-fly flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--link)] text-white text-xs font-bold shadow-2xl';
+  flyer.innerHTML = `<svg class="w-3.5 h-3.5 animate-spin-fast" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${escapeHtml(labelText)}</span>`;
+  flyer.style.left = `${fromX}px`;
+  flyer.style.top = `${fromY}px`;
+  flyer.style.transform = 'translate(-50%, -50%) scale(1)';
+  document.body.appendChild(flyer);
+
+  const dx = toX - fromX;
+  const dy = toY - fromY;
+
+  if (flyer.animate) {
+    const anim = flyer.animate([
+      { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+      { transform: `translate(calc(-50% + ${dx * 0.55}px), calc(-50% + ${dy * 0.55}px)) scale(0.82)`, opacity: 0.95, offset: 0.6 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.55)`, opacity: 0.15 }
+    ], { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+    anim.onfinish = () => flyer.remove();
+  } else {
+    setTimeout(() => flyer.remove(), 480);
+  }
+}
+
+function updateBgSyncPillUI(state, text) {
+  const pill = document.getElementById('bgSyncPill');
+  const pillText = document.getElementById('bgSyncPillText');
+  const spinner = document.getElementById('bgSyncSpinner');
+  const statusEl = document.getElementById('syncStatusText');
+  if (!pill || !pillText) return;
+
+  if (bgSyncHideTimer) { clearTimeout(bgSyncHideTimer); bgSyncHideTimer = null; }
+
+  if (state === 'syncing') {
+    pill.classList.remove('hidden', 'bg-[var(--success)]', 'bg-[var(--warning)]');
+    pill.classList.add('inline-flex', 'bg-[var(--link)]');
+    if (spinner) spinner.classList.remove('hidden');
+    pillText.textContent = text;
+    if (statusEl) statusEl.textContent = `Menyimpan di latar belakang (${bgSyncDone}/${bgSyncTotal}) • Silakan lanjut input`;
+  } else if (state === 'done') {
+    pill.classList.remove('hidden', 'bg-[var(--link)]', 'bg-[var(--warning)]');
+    pill.classList.add('inline-flex', 'bg-[var(--success)]');
+    if (spinner) spinner.classList.add('hidden');
+    pillText.textContent = text;
+    const now = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    if (statusEl) statusEl.textContent = `Tersinkron • ${now} (${listNamaBarang.length} item master)`;
+    bgSyncHideTimer = setTimeout(() => {
+      pill.classList.add('hidden');
+      pill.classList.remove('inline-flex');
+    }, 3000);
+  } else if (state === 'partial') {
+    pill.classList.remove('hidden', 'bg-[var(--link)]', 'bg-[var(--success)]');
+    pill.classList.add('inline-flex', 'bg-[var(--warning)]');
+    if (spinner) spinner.classList.add('hidden');
+    pillText.textContent = text;
+    if (statusEl) statusEl.textContent = `Sebagian tersimpan lokal (${bgSyncSuccess}/${bgSyncTotal} terkirim)`;
+    bgSyncHideTimer = setTimeout(() => {
+      pill.classList.add('hidden');
+      pill.classList.remove('inline-flex');
+    }, 4500);
+  }
+}
+
+function enqueueBackgroundSync(items, startRect, label) {
+  if (!bgSyncRunning) {
+    bgSyncTotal = 0;
+    bgSyncDone = 0;
+    bgSyncSuccess = 0;
+  }
+  bgSyncTotal += items.length;
+  bgSyncQueue.push(...items);
+
+  animateMinimizeToTopStatus(startRect, `Menyimpan ${label}...`);
+  updateBgSyncPillUI('syncing', `Menyimpan ${bgSyncDone}/${bgSyncTotal}...`);
+
+  if (!bgSyncRunning) {
+    processBgSyncQueue();
+  }
+}
+
+async function processBgSyncQueue() {
+  if (bgSyncRunning) return;
+  bgSyncRunning = true;
+  while (bgSyncQueue.length > 0) {
+    const job = bgSyncQueue.shift();
+    updateBgSyncPillUI('syncing', `Menyimpan ${bgSyncDone + 1}/${bgSyncTotal}...`);
+    const ok = await sendToAppsScript(job.url, job.payload, true);
+    bgSyncDone++;
+    if (ok) bgSyncSuccess++;
+  }
+  bgSyncRunning = false;
+  if (bgSyncSuccess === bgSyncTotal) {
+    updateBgSyncPillUI('done', `✓ Tersimpan (${bgSyncSuccess}/${bgSyncTotal})`);
+  } else {
+    updateBgSyncPillUI('partial', `⚠ ${bgSyncSuccess}/${bgSyncTotal} terkirim`);
+  }
 }
 
 async function sendToAppsScript(url, payload, silent=false) {
