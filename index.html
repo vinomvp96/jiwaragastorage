@@ -348,7 +348,7 @@
     })();
   </script>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0 flex flex-row h-screen overflow-hidden safe-top">
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0 flex flex-row h-screen h-[100dvh] overflow-hidden safe-top">
 
   <!-- ═══ FLOATING LEFT SIDEBAR RAIL (DESKTOP, MINIMIZABLE) ═══ -->
   <aside id="leftSidebar" class="hidden md:flex flex-col w-52 my-3 ml-3 rounded-[26px] ios-glass dark:bg-[#09090b]/85 border border-[var(--card-border)] shadow-2xl flex-shrink-0 z-30 select-none overflow-hidden text-slate-800 dark:text-zinc-100">
@@ -420,10 +420,10 @@
   </aside>
 
   <!-- ═══ RIGHT MAIN COLUMN ═══ -->
-  <div class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+  <div class="flex-1 flex flex-col min-w-0 h-screen h-[100dvh] overflow-hidden">
 
-  <!-- ═══ SLIM TOP BAR ═══ -->
-  <header class="sticky top-0 z-30 bg-transparent flex-shrink-0 pt-2">
+  <!-- ═══ SLIM TOP BAR (LOCKED) ═══ -->
+  <header class="sticky top-0 z-30 ios-glass border-b border-[var(--card-border)] flex-shrink-0 pt-1">
     <div class="px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 max-w-7xl mx-auto w-full">
       
       <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
@@ -2050,10 +2050,10 @@ function renderTableView(container, q) {
 
   container.innerHTML = `
     ${prefixHtml}
-    <div class="rounded-3xl border border-[var(--card-border)] ios-glass overflow-hidden">
-      <div class="overflow-x-auto">
+    <div class="rounded-3xl border border-[var(--card-border)] ios-glass overflow-clip">
+      <div class="overflow-auto max-h-[68dvh] md:max-h-none md:overflow-visible">
         <table class="w-full text-left border-collapse table-dense">
-          <thead class="bg-[var(--content)] border-b border-[var(--border)] text-[var(--muted-foreground)] sticky top-0 z-10">${theadHtml}</thead>
+          <thead class="bg-[var(--card-solid)] backdrop-blur-xl border-b border-[var(--border)] text-[var(--muted-foreground)] sticky top-0 z-20 shadow-xs">${theadHtml}</thead>
           <tbody class="divide-y divide-[var(--card-border)]">${tbodyHtml}</tbody>
         </table>
       </div>
